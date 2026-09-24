@@ -44,21 +44,23 @@ public class ThingTypesGenerator {
     private static final String THING_LABEL_DE = "GoodWe ET/EH/BT/BH Wechselrichter";
 
     /** German labels and descriptions of the configuration parameters (config.xml is written by hand). */
-    private static final Map<String, String[]> CONFIG_DE = Map.of( //
-            "hostname", new String[] { "Hostname", "Hostname oder IP-Adresse des Wechselrichters." }, //
-            "port", new String[] { "Port", "UDP-Port des GoodWe-Protokolls, normalerweise 8899." }, //
-            "unitId", new String[] { "Unit-ID", "Modbus-Adresse des Wechselrichters, bei ET-Geräten 247." }, //
-            "timeout", new String[] { "Timeout", "Wartezeit auf eine Antwort pro Versuch in ms." }, //
-            "retries", new String[] { "Wiederholungen", "Wiederholungen nach einem Timeout." }, //
-            "pollInterval", new String[] { "Abfrageintervall", "Zeit zwischen zwei Abfragezyklen in ms." }, //
-            "settingsPollInterval",
-            new String[] { "Abfrageintervall Einstellungen", "Zeit zwischen zwei Abfragen der Einstellungen in s." }, //
-            "maxTries", new String[] { "Maximale Versuche", "Versuche pro Anfrage, bevor sie als fehlgeschlagen gilt." }, //
-            "writeAccess",
+    private static final Map<String, String[]> CONFIG_DE = Map.ofEntries( //
+            Map.entry("hostname", new String[] { "Hostname", "Hostname oder IP-Adresse des Wechselrichters." }), //
+            Map.entry("port", new String[] { "Port", "UDP-Port des GoodWe-Protokolls, normalerweise 8899." }), //
+            Map.entry("unitId", new String[] { "Unit-ID", "Modbus-Adresse des Wechselrichters, bei ET-Geräten 247." }), //
+            Map.entry("timeout", new String[] { "Timeout", "Wartezeit auf eine Antwort pro Versuch in ms." }), //
+            Map.entry("retries", new String[] { "Wiederholungen", "Wiederholungen nach einem Timeout." }), //
+            Map.entry("pollInterval", new String[] { "Abfrageintervall", "Zeit zwischen zwei Abfragezyklen in ms." }), //
+            Map.entry("settingsPollInterval",
+            new String[] { "Abfrageintervall Einstellungen", "Zeit zwischen zwei Abfragen der Einstellungen in s." }), //
+            Map.entry("lastSeenInterval", new String[] { "Intervall Zuletzt gesehen",
+                    "Mindestabstand zwischen zwei Aktualisierungen des Kanals Zuletzt gesehen in s. 0 aktualisiert ihn bei jedem Abfragezyklus." }), //
+            Map.entry("maxTries", new String[] { "Maximale Versuche", "Versuche pro Anfrage, bevor sie als fehlgeschlagen gilt." }), //
+            Map.entry("writeAccess",
             new String[] { "Schreibzugriff",
-                    "Erlaubt das Schreiben von Einstellungen in den Wechselrichter (Kanäle der Gruppe Steuerung und Kompatibilität, Regel-Aktionen). Standardmäßig aus." }, //
-            "allowUnknownModel", new String[] { "Unbekanntes Modell zulassen",
-                    "Liest auch einen Wechselrichter, der nicht als GoodWe ET/EH/BT/BH erkannt wird. In ein solches Gerät wird nie geschrieben." });
+                    "Erlaubt das Schreiben von Einstellungen in den Wechselrichter (Kanäle der Gruppe Steuerung und Kompatibilität, Regel-Aktionen). Standardmäßig aus." }), //
+            Map.entry("allowUnknownModel", new String[] { "Unbekanntes Modell zulassen",
+                    "Liest auch einen Wechselrichter, der nicht als GoodWe ET/EH/BT/BH erkannt wird. In ein solches Gerät wird nie geschrieben." }));
 
     public static void main(String[] args) throws IOException {
         Files.writeString(THING_TYPES, thingTypes(), StandardCharsets.UTF_8);
@@ -273,10 +275,10 @@ public class ThingTypesGenerator {
                 .append("GoodWe-Hybridwechselrichter der ET-Familie, angebunden über das GoodWe-UDP-Protokoll (Port 8899 des WLAN/LAN-Moduls). Keine Modbus-Bridge nötig.\n\n");
 
         p.append("# thing types config\n\n");
-        List<String> parameters = List.of("pollInterval", "settingsPollInterval", "maxTries", "writeAccess",
+        List<String> parameters = List.of("pollInterval", "settingsPollInterval", "lastSeenInterval", "maxTries", "writeAccess",
                 "allowUnknownModel");
         List<String> udpParameters = List.of("hostname", "port", "unitId", "timeout", "retries", "pollInterval",
-                "settingsPollInterval", "writeAccess", "allowUnknownModel");
+                "settingsPollInterval", "lastSeenInterval", "writeAccess", "allowUnknownModel");
         for (String parameter : parameters) {
             configEntry(p, "goodwe-inverter", parameter);
         }

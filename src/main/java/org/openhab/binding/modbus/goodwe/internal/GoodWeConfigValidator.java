@@ -34,6 +34,9 @@ final class GoodWeConfigValidator {
         if (config.settingsPollInterval < 10) {
             return "Settings poll interval must be at least 10 s: " + config.settingsPollInterval;
         }
+        if (config.lastSeenInterval < 0) {
+            return "Last seen interval must not be negative: " + config.lastSeenInterval;
+        }
         if (config.maxTries < 1) {
             return "Maximum tries must be at least 1: " + config.maxTries;
         }

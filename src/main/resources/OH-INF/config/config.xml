@@ -19,6 +19,12 @@
 			<default>300</default>
 			<advanced>true</advanced>
 		</parameter>
+		<parameter name="lastSeenInterval" type="integer" min="0" unit="s">
+			<label>Last Seen Interval</label>
+			<description>Minimum time between two updates of the Last Seen channel in s. 0 updates it on every poll cycle.</description>
+			<default>30</default>
+			<advanced>true</advanced>
+		</parameter>
 		<parameter name="maxTries" type="integer" min="1">
 			<label>Maximum Tries</label>
 			<description>Attempts per request before it counts as failed.</description>
@@ -82,6 +88,12 @@
 			<label>Settings Poll Interval</label>
 			<description>Time between two reads of the settings in s.</description>
 			<default>300</default>
+			<advanced>true</advanced>
+		</parameter>
+		<parameter name="lastSeenInterval" type="integer" min="0" unit="s">
+			<label>Last Seen Interval</label>
+			<description>Minimum time between two updates of the Last Seen channel in s. 0 updates it on every poll cycle.</description>
+			<default>30</default>
 			<advanced>true</advanced>
 		</parameter>
 		<parameter name="writeAccess" type="boolean" groupName="safety">

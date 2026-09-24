@@ -88,6 +88,7 @@ A scan in the Inbox finds GoodWe dongles in the local network with the broadcast
 | `retries` | 3 | UDP | Retries after a timeout |
 | `pollInterval` | 20000 | both | Time between poll cycles, ms |
 | `settingsPollInterval` | 300 | both | Time between reads of the settings, s |
+| `lastSeenInterval` | 30 | both | Minimum time between two updates of `overview#last-seen`, s (0 = every cycle) |
 | `maxTries` | 3 | Modbus | Attempts per request |
 | `writeAccess` | false | both | Allow writing to the inverter |
 | `allowUnknownModel` | false | both | Read an inverter not recognized as ET family (never written to) |
@@ -174,6 +175,7 @@ marked *advanced* and only shown in the UI with "Show advanced".
 | `grid-direction` | calculated | Number | Grid Direction |
 | `errors` | calculated | String | Errors |
 | `diagnostics` | calculated | String | Diagnostic Status |
+| `last-seen` | calculated | DateTime | Last Seen |
 | `inverter-time` | 35100-35102 | DateTime | Inverter Time |
 | `grid-mode` | 35136 uint16 | Number | Grid Mode |
 | `inverter-power` | 35137 int32 | Number:Power | Inverter Power |

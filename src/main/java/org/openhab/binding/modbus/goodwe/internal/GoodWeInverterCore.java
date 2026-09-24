@@ -87,6 +87,7 @@ public class GoodWeInverterCore {
     private volatile @Nullable ScheduledFuture<?> job;
     private volatile @Nullable PollCycle currentCycle;
     private volatile long lastSettingsRead;
+    private volatile long lastSeenPublished;
     private volatile boolean disposed;
 
     public GoodWeInverterCore(GoodWeTransport transport, GoodWeInverterConfiguration config,
@@ -348,7 +349,15 @@ public class GoodWeInverterCore {
 
         // Derived channels only on a full cycle, so that all inputs come from the same cycle
         if (results.size() + failures.size() > 1 && !results.isEmpty()) {
+            long now = System.currentTimeMillis();
             for (GoodWeDerivedChannel derived : GoodWeDerivedChannel.values()) {
+                if (derived == GoodWeDerivedChannel.LAST_SEEN) {
+                    // Throttled, so a short poll interval does not flood the event bus and persistence
+                    if (now - lastSeenPublished < config.lastSeenInterval * 1000L) {
+                        continue;
+                    }
+                    lastSeenPublished = now;
+                }
                 try {
                     listener.updateState(derived.getChannelId(), derived.calculate(values));
                 } catch (RuntimeException e) {

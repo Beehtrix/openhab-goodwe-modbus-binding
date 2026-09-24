@@ -26,6 +26,8 @@ public class GoodWeInverterConfiguration {
     public int pollInterval = 20000;
     /** Time between reads of the settings blocks in s. */
     public int settingsPollInterval = 300;
+    /** Minimum time between two updates of the last-seen channel in s. */
+    public int lastSeenInterval = 30;
     /** Attempts per request (Modbus bridge only). */
     public int maxTries = 3;
     /** Allow writing to the inverter. */

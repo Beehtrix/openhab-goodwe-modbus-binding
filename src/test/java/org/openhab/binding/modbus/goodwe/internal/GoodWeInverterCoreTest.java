@@ -141,10 +141,15 @@ class GoodWeInverterCoreTest {
     }
 
     private GoodWeInverterCore start(boolean writeAccess, boolean allowUnknownModel) {
+        return start(writeAccess, allowUnknownModel, 30);
+    }
+
+    private GoodWeInverterCore start(boolean writeAccess, boolean allowUnknownModel, int lastSeenInterval) {
         GoodWeInverterConfiguration config = new GoodWeInverterConfiguration();
         config.pollInterval = 60000;
         config.writeAccess = writeAccess;
         config.allowUnknownModel = allowUnknownModel;
+        config.lastSeenInterval = lastSeenInterval;
         GoodWeInverterCore core = new GoodWeInverterCore(inverter, config, scheduler, recorder, "test");
         cores.add(core);
         core.start();
@@ -191,6 +196,46 @@ class GoodWeInverterCoreTest {
         // Battery 2 needs a 25 kW model
         assertEquals(UnDefType.UNDEF, recorder.states.get("battery2#soc"));
         assertFalse(inverter.reads.contains(39000));
+    }
+
+    /** A second full cycle, published directly. */
+    private static void publishCycle(GoodWeInverterCore core) {
+        core.publish(Map.of(GoodWePollBlock.METER, new byte[4], GoodWePollBlock.BATTERY, new byte[24]), Map.of());
+    }
+
+    @Test
+    void lastSeenIsThrottled() throws InterruptedException {
+        setupGw15kEt();
+        GoodWeInverterCore core = start(false, false, 30);
+        await(() -> recorder.states.containsKey("overview#last-seen"));
+        assertInstanceOf(org.openhab.core.library.types.DateTimeType.class, recorder.states.get("overview#last-seen"));
+
+        recorder.states.remove("overview#last-seen");
+        publishCycle(core);
+        assertTrue(recorder.states.containsKey("compat#battery-soc"));
+        assertFalse(recorder.states.containsKey("overview#last-seen"), "must not be updated again within 30 s");
+    }
+
+    @Test
+    void lastSeenIntervalZeroUpdatesEveryCycle() throws InterruptedException {
+        setupGw15kEt();
+        GoodWeInverterCore core = start(false, false, 0);
+        await(() -> recorder.states.containsKey("overview#last-seen"));
+        recorder.states.remove("overview#last-seen");
+        publishCycle(core);
+        assertTrue(recorder.states.containsKey("overview#last-seen"));
+    }
+
+    @Test
+    void lastSeenNotUpdatedWhenNothingWasRead() throws InterruptedException {
+        setupGw15kEt();
+        GoodWeInverterCore core = start(false, false, 0);
+        await(() -> recorder.states.containsKey("overview#last-seen"));
+        recorder.states.remove("overview#last-seen");
+        core.publish(Map.of(), Map.of(GoodWePollBlock.METER, new java.io.IOException("timeout"),
+                GoodWePollBlock.BATTERY, new java.io.IOException("timeout")));
+        assertFalse(recorder.states.containsKey("overview#last-seen"));
+        assertEquals(ThingStatus.OFFLINE, recorder.status);
     }
 
     @Test

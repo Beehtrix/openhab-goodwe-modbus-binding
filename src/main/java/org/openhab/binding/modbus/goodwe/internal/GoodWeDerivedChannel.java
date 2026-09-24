@@ -19,6 +19,7 @@ import java.util.function.Function;
 
 import org.eclipse.jdt.annotation.NonNullByDefault;
 import org.eclipse.jdt.annotation.Nullable;
+import org.openhab.core.library.types.DateTimeType;
 import org.openhab.core.library.types.DecimalType;
 import org.openhab.core.library.types.QuantityType;
 import org.openhab.core.library.types.StringType;
@@ -73,7 +74,13 @@ public enum GoodWeDerivedChannel {
             values -> bitmap(combine(values, BMS_ERROR_H, BMS_ERROR_L), GoodWeCodes.BMS_ALARM_CODES)),
     BMS_WARNING_TEXT(GoodWeChannelGroup.BATTERY, "warnings", GoodWeChannelType.TEXT_ADV, "BMS Warnings",
             "BMS-Warnungen",
-            values -> bitmap(combine(values, BMS_WARNING_H, BMS_WARNING_L), GoodWeCodes.BMS_WARNING_CODES));
+            values -> bitmap(combine(values, BMS_WARNING_H, BMS_WARNING_L), GoodWeCodes.BMS_WARNING_CODES)),
+    /**
+     * Time of the last successful poll cycle. Published at most every {@code lastSeenInterval} seconds, see
+     * GoodWeInverterCore.
+     */
+    LAST_SEEN(GoodWeChannelGroup.OVERVIEW, "last-seen", GoodWeChannelType.LAST_SEEN, "Last Seen", "Zuletzt gesehen",
+            values -> new DateTimeType());
 
     private final GoodWeChannelGroup group;
     private final String channel;

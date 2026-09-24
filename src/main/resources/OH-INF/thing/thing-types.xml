@@ -69,6 +69,9 @@
 			<channel id="diagnostics" typeId="goodwe-text-advanced">
 				<label>Diagnostic Status</label>
 			</channel>
+			<channel id="last-seen" typeId="goodwe-last-seen">
+				<label>Last Seen</label>
+			</channel>
 			<channel id="inverter-time" typeId="goodwe-timestamp">
 				<label>Inverter Time</label>
 			</channel>
@@ -839,6 +842,18 @@
 		<label>Inverter Time</label>
 		<description>Clock of the inverter at the time of the reading.</description>
 		<category>Time</category>
+		<state readOnly="true"/>
+	</channel-type>
+
+	<channel-type id="goodwe-last-seen">
+		<item-type>DateTime</item-type>
+		<label>Last Seen</label>
+		<description>Time of the last successful poll of the inverter.</description>
+		<category>Time</category>
+		<tags>
+			<tag>Status</tag>
+			<tag>Timestamp</tag>
+		</tags>
 		<state readOnly="true"/>
 	</channel-type>
 

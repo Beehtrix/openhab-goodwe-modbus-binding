@@ -69,6 +69,8 @@ public enum GoodWeChannelType {
     NUMBER_ADV("goodwe-number", "Number", null, "%d", true, true, "Code", null, null, List.of(), Map.of()),
     TIMESTAMP_ADV("goodwe-timestamp", "DateTime", null, null, true, true, "Inverter Time",
             "Clock of the inverter at the time of the reading.", "Time", List.of(), Map.of()),
+    LAST_SEEN("goodwe-last-seen", "DateTime", null, null, false, true, "Last Seen",
+            "Time of the last successful poll of the inverter.", "Time", List.of("Status", "Timestamp"), Map.of()),
     TEXT("goodwe-text", "String", null, null, false, true, "Status Text", null, null, List.of(), Map.of()),
     TEXT_ADV("goodwe-text-advanced", "String", null, null, true, true, "Status Text", null, null, List.of(), Map.of()),
 
