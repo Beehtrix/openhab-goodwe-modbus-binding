@@ -10,8 +10,9 @@
 			<bridge-type-ref id="serial"/>
 		</supported-bridge-type-refs>
 
-		<label>GoodWe ET/EH/BT/BH Inverter</label>
-		<description>GoodWe hybrid inverter (ET, EH, BT, BH series) connected via Modbus.</description>
+		<label>GoodWe ET Inverter</label>
+		<description>GoodWe ET series hybrid inverter connected via Modbus. Channels marked "raw" deliver the plain
+			register value, exactly like a Modbus data thing.</description>
 		<category>Inverter</category>
 		<semantic-equipment-tag>Inverter</semantic-equipment-tag>
 		<channel-groups>
@@ -31,16 +32,17 @@
 	<channel-group-type id="goodwe-overview">
 		<label>Overview</label>
 		<channels>
-			<channel id="pv-power" typeId="goodwe-power">
-				<label>PV Power</label>
-				<description>Total power of all PV strings.</description>
+			<channel id="pv-power" typeId="goodwe-raw">
+				<label>Erzeugungsleistung</label>
+				<description>Raw register 35301 (uint32), W.</description>
 			</channel>
+			<channel id="work-mode" typeId="goodwe-work-mode"/>
 			<channel id="inverter-power" typeId="goodwe-power">
 				<label>Inverter Power</label>
 			</channel>
 			<channel id="active-power" typeId="goodwe-power">
 				<label>Active Power</label>
-				<description>Active power at the inverter's grid port. Positive = export to the grid.</description>
+				<description>Active power at the inverter's grid port.</description>
 			</channel>
 			<channel id="load-power" typeId="goodwe-power">
 				<label>Load Power</label>
@@ -49,7 +51,6 @@
 			<channel id="backup-load-power" typeId="goodwe-power">
 				<label>Backup Load Power</label>
 			</channel>
-			<channel id="work-mode" typeId="goodwe-work-mode"/>
 			<channel id="grid-mode" typeId="goodwe-grid-mode"/>
 			<channel id="temperature-air" typeId="goodwe-temperature">
 				<label>Inverter Temperature (Air)</label>
@@ -153,11 +154,10 @@
 
 	<channel-group-type id="goodwe-meter">
 		<label>Smart Meter</label>
-		<description>Values of the GoodWe smart meter (GM1000/GM3000) at the grid connection point.</description>
 		<channels>
-			<channel id="total-power" typeId="goodwe-power">
-				<label>Grid Power</label>
-				<description>Power at the grid connection point. Positive = export (feed-in), negative = import.</description>
+			<channel id="total-power" typeId="goodwe-raw">
+				<label>Netzeinspeisung</label>
+				<description>Raw register 36025 (int32), W.</description>
 			</channel>
 			<channel id="l1-power" typeId="goodwe-power">
 				<label>Grid Power L1</label>
@@ -179,11 +179,30 @@
 		<label>Battery</label>
 		<category>Battery</category>
 		<channels>
-			<channel id="soc" typeId="goodwe-soc"/>
-			<channel id="soh" typeId="goodwe-soh"/>
-			<channel id="power" typeId="goodwe-power">
-				<label>Battery Power</label>
-				<description>Positive = discharging, negative = charging.</description>
+			<channel id="power" typeId="goodwe-raw">
+				<label>Batterieladeleistung</label>
+				<description>Raw register 35182 (int32), W.</description>
+			</channel>
+			<channel id="mode" typeId="goodwe-battery-mode"/>
+			<channel id="soc" typeId="goodwe-raw">
+				<label>Batterie State of Charge</label>
+				<description>Raw register 37007 (uint16), %.</description>
+			</channel>
+			<channel id="soh" typeId="goodwe-raw">
+				<label>Batterie State of Health</label>
+				<description>Raw register 37008 (uint16), %.</description>
+			</channel>
+			<channel id="bms-status" typeId="goodwe-raw">
+				<label>Batterie Status</label>
+				<description>Raw register 37002 (uint16).</description>
+			</channel>
+			<channel id="charge-limit" typeId="goodwe-raw">
+				<label>Batterieladelimit</label>
+				<description>Raw register 37004 (uint16), A.</description>
+			</channel>
+			<channel id="discharge-limit" typeId="goodwe-raw">
+				<label>Batterieentladelimit</label>
+				<description>Raw register 37005 (uint16), A.</description>
 			</channel>
 			<channel id="voltage" typeId="goodwe-voltage">
 				<label>Battery Voltage</label>
@@ -191,18 +210,8 @@
 			<channel id="current" typeId="goodwe-current">
 				<label>Battery Current</label>
 			</channel>
-			<channel id="mode" typeId="goodwe-battery-mode"/>
 			<channel id="temperature" typeId="goodwe-temperature">
 				<label>Battery Temperature</label>
-			</channel>
-			<channel id="bms-status" typeId="goodwe-code">
-				<label>BMS Status</label>
-			</channel>
-			<channel id="charge-current-limit" typeId="goodwe-current-limit">
-				<label>Charge Current Limit</label>
-			</channel>
-			<channel id="discharge-current-limit" typeId="goodwe-current-limit">
-				<label>Discharge Current Limit</label>
 			</channel>
 		</channels>
 	</channel-group-type>
@@ -210,8 +219,17 @@
 	<channel-group-type id="goodwe-energy">
 		<label>Energy</label>
 		<channels>
-			<channel id="pv-today" typeId="goodwe-energy">
-				<label>PV Generation Today</label>
+			<channel id="pv-today" typeId="goodwe-raw">
+				<label>PV Tagesproduktion</label>
+				<description>Raw register 35193 (uint32), in 0.1 kWh.</description>
+			</channel>
+			<channel id="battery-charge-today" typeId="goodwe-raw">
+				<label>Batterieladung Day</label>
+				<description>Raw register 35208 (uint16), in 0.1 kWh.</description>
+			</channel>
+			<channel id="battery-discharge-today" typeId="goodwe-raw">
+				<label>BatterieEntladung Day</label>
+				<description>Raw register 35211 (uint16), in 0.1 kWh.</description>
 			</channel>
 			<channel id="pv-total" typeId="goodwe-energy-total">
 				<label>PV Generation Total</label>
@@ -234,14 +252,8 @@
 			<channel id="load-total" typeId="goodwe-energy-total">
 				<label>Load Total</label>
 			</channel>
-			<channel id="battery-charge-today" typeId="goodwe-energy">
-				<label>Battery Charge Today</label>
-			</channel>
 			<channel id="battery-charge-total" typeId="goodwe-energy-total">
 				<label>Battery Charge Total</label>
-			</channel>
-			<channel id="battery-discharge-today" typeId="goodwe-energy">
-				<label>Battery Discharge Today</label>
 			</channel>
 			<channel id="battery-discharge-total" typeId="goodwe-energy-total">
 				<label>Battery Discharge Total</label>
@@ -252,15 +264,80 @@
 
 	<channel-group-type id="goodwe-control">
 		<label>Control</label>
-		<description>Writable EMS settings. Changes take effect on the inverter immediately.</description>
+		<description>Writable registers. Changes take effect on the inverter immediately.</description>
 		<channels>
+			<channel id="meter-target-power-offset" typeId="goodwe-raw-writable">
+				<label>BezugEinspeisungAbgleich</label>
+				<description>Raw register 47120 (read int16, write int16).</description>
+			</channel>
 			<channel id="ems-mode" typeId="goodwe-ems-mode"/>
-			<channel id="ems-power-limit" typeId="goodwe-ems-power-limit"/>
-			<channel id="meter-target-power-offset" typeId="goodwe-meter-target-power-offset"/>
+			<channel id="ems-power-set" typeId="goodwe-raw-writable">
+				<label>batteryEMSPowerSet</label>
+				<description>Raw register 47512 (read uint16, write int16), charge power in W.</description>
+			</channel>
 		</channels>
 	</channel-group-type>
 
-	<!-- Measurement channel types -->
+	<!-- Raw channel types: plain register value, identical to a Modbus data thing -->
+
+	<channel-type id="goodwe-raw">
+		<item-type>Number</item-type>
+		<label>Raw Value</label>
+		<state readOnly="true"/>
+	</channel-type>
+
+	<channel-type id="goodwe-raw-writable">
+		<item-type>Number</item-type>
+		<label>Raw Value</label>
+	</channel-type>
+
+	<channel-type id="goodwe-work-mode">
+		<item-type>Number</item-type>
+		<label>Systemstatus</label>
+		<description>Raw register 35187 (uint16).</description>
+		<state readOnly="true">
+			<options>
+				<option value="0">Wait</option>
+				<option value="1">On-Grid</option>
+				<option value="2">Off-Grid</option>
+				<option value="3">Fault</option>
+				<option value="4">Flash</option>
+				<option value="5">Check</option>
+			</options>
+		</state>
+	</channel-type>
+
+	<channel-type id="goodwe-battery-mode">
+		<item-type>Number</item-type>
+		<label>Batterielademodus</label>
+		<description>Raw register 35184 (uint16).</description>
+		<category>Battery</category>
+		<state readOnly="true">
+			<options>
+				<option value="0">No Battery</option>
+				<option value="1">Standby</option>
+				<option value="2">Discharging</option>
+				<option value="3">Charging</option>
+				<option value="4">Waiting for charge</option>
+				<option value="5">Waiting for discharge</option>
+			</options>
+		</state>
+	</channel-type>
+
+	<channel-type id="goodwe-ems-mode">
+		<item-type>Number</item-type>
+		<label>Lademodus Batterie</label>
+		<description>Raw register 47511 (read uint16, write int16).</description>
+		<state>
+			<options>
+				<option value="1">Automatic</option>
+				<option value="2">Charge</option>
+				<option value="3">Discharge</option>
+			</options>
+		</state>
+	</channel-type>
+
+	<!-- Channel types of the additional registers (scaled, with units) -->
 
 	<channel-type id="goodwe-power">
 		<item-type unitHint="W">Number:Power</item-type>
@@ -293,12 +370,6 @@
 			<tag>Current</tag>
 		</tags>
 		<state readOnly="true" pattern="%.1f %unit%"/>
-	</channel-type>
-
-	<channel-type id="goodwe-current-limit" advanced="true">
-		<item-type unitHint="A">Number:ElectricCurrent</item-type>
-		<label>Current Limit</label>
-		<state readOnly="true" pattern="%.0f %unit%"/>
 	</channel-type>
 
 	<channel-type id="goodwe-frequency" advanced="true">
@@ -350,20 +421,6 @@
 		<state readOnly="true" pattern="%.0f %unit%"/>
 	</channel-type>
 
-	<channel-type id="goodwe-soc">
-		<item-type unitHint="%">Number:Dimensionless</item-type>
-		<label>Battery State of Charge</label>
-		<category>Battery</category>
-		<state readOnly="true" min="0" max="100" pattern="%.0f %unit%"/>
-	</channel-type>
-
-	<channel-type id="goodwe-soh" advanced="true">
-		<item-type unitHint="%">Number:Dimensionless</item-type>
-		<label>Battery State of Health</label>
-		<category>Battery</category>
-		<state readOnly="true" min="0" max="100" pattern="%.0f %unit%"/>
-	</channel-type>
-
 	<channel-type id="goodwe-power-factor" advanced="true">
 		<item-type>Number</item-type>
 		<label>Power Factor</label>
@@ -376,23 +433,6 @@
 		<state readOnly="true" pattern="%d"/>
 	</channel-type>
 
-	<!-- Status channel types -->
-
-	<channel-type id="goodwe-work-mode">
-		<item-type>Number</item-type>
-		<label>Work Mode</label>
-		<state readOnly="true">
-			<options>
-				<option value="0">Wait</option>
-				<option value="1">Normal (On-Grid)</option>
-				<option value="2">Normal (Off-Grid)</option>
-				<option value="3">Fault</option>
-				<option value="4">Firmware Update</option>
-				<option value="5">Self-Check</option>
-			</options>
-		</state>
-	</channel-type>
-
 	<channel-type id="goodwe-grid-mode" advanced="true">
 		<item-type>Number</item-type>
 		<label>Grid Mode</label>
@@ -403,60 +443,6 @@
 				<option value="2">Fault</option>
 			</options>
 		</state>
-	</channel-type>
-
-	<channel-type id="goodwe-battery-mode">
-		<item-type>Number</item-type>
-		<label>Battery Mode</label>
-		<category>Battery</category>
-		<state readOnly="true">
-			<options>
-				<option value="0">No Battery</option>
-				<option value="1">Standby</option>
-				<option value="2">Discharging</option>
-				<option value="3">Charging</option>
-				<option value="4">Waiting for Charge</option>
-				<option value="5">Waiting for Discharge</option>
-			</options>
-		</state>
-	</channel-type>
-
-	<!-- Control channel types -->
-
-	<channel-type id="goodwe-ems-mode">
-		<item-type>Number</item-type>
-		<label>EMS Mode</label>
-		<description>Energy management mode of the inverter. Use together with the EMS power limit.</description>
-		<state>
-			<options>
-				<option value="1">Auto (Self-Use)</option>
-				<option value="2">Charge PV</option>
-				<option value="3">Discharge PV</option>
-				<option value="4">Import AC</option>
-				<option value="5">Export AC</option>
-				<option value="6">Conserve</option>
-				<option value="7">Off-Grid</option>
-				<option value="8">Battery Standby</option>
-				<option value="9">Buy Power</option>
-				<option value="10">Sell Power</option>
-				<option value="11">Charge Battery</option>
-				<option value="12">Discharge Battery</option>
-			</options>
-		</state>
-	</channel-type>
-
-	<channel-type id="goodwe-ems-power-limit">
-		<item-type unitHint="W">Number:Power</item-type>
-		<label>EMS Power Limit</label>
-		<description>Charge/discharge power used by the selected EMS mode.</description>
-		<state min="0" max="65535" step="100" pattern="%.0f %unit%"/>
-	</channel-type>
-
-	<channel-type id="goodwe-meter-target-power-offset" advanced="true">
-		<item-type unitHint="W">Number:Power</item-type>
-		<label>Meter Target Power Offset</label>
-		<description>Shifts the grid power the inverter regulates to in self-use mode.</description>
-		<state min="-32768" max="32767" step="10" pattern="%.0f %unit%"/>
 	</channel-type>
 
 </thing:thing-descriptions>

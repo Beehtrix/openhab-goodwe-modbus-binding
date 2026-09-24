@@ -15,7 +15,6 @@ package org.openhab.binding.modbus.goodwe.internal;
 import static org.openhab.core.io.transport.modbus.ModbusConstants.ValueType.*;
 
 import java.math.BigDecimal;
-import java.math.RoundingMode;
 
 import javax.measure.Unit;
 
@@ -26,26 +25,29 @@ import org.openhab.core.library.types.DecimalType;
 import org.openhab.core.library.types.QuantityType;
 import org.openhab.core.library.unit.SIUnits;
 import org.openhab.core.library.unit.Units;
-import org.openhab.core.types.Command;
 import org.openhab.core.types.State;
 import org.openhab.core.types.UnDefType;
 
 /**
- * Modbus registers of GoodWe ET/EH/BT/BH series hybrid inverters.
+ * Modbus registers of GoodWe ET series hybrid inverters.
  * <p>
- * Addresses are the raw (0-based) register addresses as sent on the wire, exactly as GoodWe documents them and as
- * they are used in a plain openHAB Modbus {@code data} thing ({@code readStart}). The register map, value types and
- * scaling follow the goodwe Python library (https://github.com/marcelblijleven/goodwe, goodwe/et.py).
+ * Addresses are the raw register addresses as sent on the wire (the {@code readStart} of a Modbus data thing).
  * <p>
- * {@link GoodWeRequestPlanner} sorts by address itself; keeping the constants sorted just makes gaps in the map easy
- * to spot.
+ * There are two kinds of registers:
+ * <ul>
+ * <li><b>Raw</b> (no unit): taken 1:1 from the proven hand-written configuration (PV.things) with the same
+ * {@code readValueType} / {@code writeValueType}. They deliver exactly the number a Modbus data thing delivers, so
+ * existing items and rules keep working unchanged. Do not add scaling or units to these.</li>
+ * <li><b>Additional</b> (with unit): further registers from the goodwe Python library
+ * (https://github.com/marcelblijleven/goodwe, goodwe/et.py), scaled and with units.</li>
+ * </ul>
  *
  * @author Carsten Mogge - Initial contribution
  */
 @NonNullByDefault
 public enum GoodWeRegister {
 
-    // --- PV strings ---
+    // --- PV strings (additional) ---
     PV1_VOLTAGE(35103, UINT16, 1, Units.VOLT, "pv", "pv1-voltage"),
     PV1_CURRENT(35104, UINT16, 1, Units.AMPERE, "pv", "pv1-current"),
     PV1_POWER(35105, UINT32, 0, Units.WATT, "pv", "pv1-power"),
@@ -59,7 +61,7 @@ public enum GoodWeRegister {
     PV4_CURRENT(35116, UINT16, 1, Units.AMPERE, "pv", "pv4-current"),
     PV4_POWER(35117, UINT32, 0, Units.WATT, "pv", "pv4-power"),
 
-    // --- AC side of the inverter ---
+    // --- AC output of the inverter (additional) ---
     GRID_L1_VOLTAGE(35121, UINT16, 1, Units.VOLT, "grid", "l1-voltage"),
     GRID_L1_CURRENT(35122, UINT16, 1, Units.AMPERE, "grid", "l1-current"),
     GRID_L1_FREQUENCY(35123, UINT16, 2, Units.HERTZ, "grid", "l1-frequency"),
@@ -79,19 +81,17 @@ public enum GoodWeRegister {
     LOAD_POWER(35172, INT16, 0, Units.WATT, "overview", "load-power"),
     TEMPERATURE_AIR(35174, INT16, 1, SIUnits.CELSIUS, "overview", "temperature-air"),
     TEMPERATURE_RADIATOR(35176, INT16, 1, SIUnits.CELSIUS, "overview", "temperature-radiator"),
-
-    // --- Battery (inverter side) ---
     BATTERY_VOLTAGE(35180, UINT16, 1, Units.VOLT, "battery", "voltage"),
     BATTERY_CURRENT(35181, INT16, 1, Units.AMPERE, "battery", "current"),
-    BATTERY_POWER(35182, INT32, 0, Units.WATT, "battery", "power"),
-    BATTERY_MODE(35184, UINT16, 0, null, "battery", "mode"),
-    WARNING_CODE(35185, UINT16, 0, null, "overview", "warning-code"),
-    WORK_MODE(35187, UINT16, 0, null, "overview", "work-mode"),
-    ERROR_CODES(35189, UINT32, 0, null, "overview", "error-codes"),
 
-    // --- Energy counters ---
+    // --- Proven poller 35182 (length 121) ---
+    BATTERY_POWER(35182, INT32, "battery", "power"), // raw, PV.things "Batterieladeleistung"
+    BATTERY_MODE(35184, UINT16, "battery", "mode"), // raw, PV.things "Batterielademodus"
+    WARNING_CODE(35185, UINT16, 0, null, "overview", "warning-code"),
+    WORK_MODE(35187, UINT16, "overview", "work-mode"), // raw, PV.things "Systemstatus"
+    ERROR_CODES(35189, UINT32, 0, null, "overview", "error-codes"),
     PV_ENERGY_TOTAL(35191, UINT32, 1, Units.KILOWATT_HOUR, "energy", "pv-total"),
-    PV_ENERGY_TODAY(35193, UINT32, 1, Units.KILOWATT_HOUR, "energy", "pv-today"),
+    PV_ENERGY_TODAY(35193, UINT32, "energy", "pv-today"), // raw, PV.things "PV Tagesproduktion"
     EXPORT_ENERGY_TOTAL(35195, UINT32, 1, Units.KILOWATT_HOUR, "energy", "export-total"),
     OPERATING_HOURS(35197, UINT32, 0, Units.HOUR, "energy", "operating-hours"),
     EXPORT_ENERGY_TODAY(35199, UINT16, 1, Units.KILOWATT_HOUR, "energy", "export-today"),
@@ -100,76 +100,87 @@ public enum GoodWeRegister {
     LOAD_ENERGY_TOTAL(35203, UINT32, 1, Units.KILOWATT_HOUR, "energy", "load-total"),
     LOAD_ENERGY_TODAY(35205, UINT16, 1, Units.KILOWATT_HOUR, "energy", "load-today"),
     BATTERY_CHARGE_TOTAL(35206, UINT32, 1, Units.KILOWATT_HOUR, "energy", "battery-charge-total"),
-    BATTERY_CHARGE_TODAY(35208, UINT16, 1, Units.KILOWATT_HOUR, "energy", "battery-charge-today"),
+    BATTERY_CHARGE_TODAY(35208, UINT16, "energy", "battery-charge-today"), // raw, PV.things "Batterieladung Day"
     BATTERY_DISCHARGE_TOTAL(35209, UINT32, 1, Units.KILOWATT_HOUR, "energy", "battery-discharge-total"),
-    BATTERY_DISCHARGE_TODAY(35211, UINT16, 1, Units.KILOWATT_HOUR, "energy", "battery-discharge-today"),
+    BATTERY_DISCHARGE_TODAY(35211, UINT16, "energy", "battery-discharge-today"), // raw, "BatterieEntladung Day"
+    PV_POWER(35301, UINT32, "overview", "pv-power"), // raw, PV.things "Erzeugungsleistung"
 
-    // --- Extended PV data ---
-    PV_POWER_TOTAL(35301, UINT32, 0, Units.WATT, "overview", "pv-power"),
-
-    // --- External smart meter (GM1000/GM3000) ---
+    // --- Smart meter per phase (additional) ---
     METER_POWER_FACTOR(36013, INT16, 3, null, "meter", "power-factor"),
     METER_FREQUENCY(36014, UINT16, 2, Units.HERTZ, "meter", "frequency"),
     METER_L1_POWER(36019, INT32, 0, Units.WATT, "meter", "l1-power"),
     METER_L2_POWER(36021, INT32, 0, Units.WATT, "meter", "l2-power"),
     METER_L3_POWER(36023, INT32, 0, Units.WATT, "meter", "l3-power"),
-    METER_TOTAL_POWER(36025, INT32, 0, Units.WATT, "meter", "total-power"),
 
-    // --- Battery (BMS) ---
-    BMS_STATUS(37002, UINT16, 0, null, "battery", "bms-status"),
+    // --- Proven poller 36025 (length 2) ---
+    METER_TOTAL_POWER(36025, INT32, "meter", "total-power"), // raw, PV.things "Netzeinspeisung"
+
+    // --- Proven poller 37002 (length 12) ---
+    BMS_STATUS(37002, UINT16, "battery", "bms-status"), // raw, PV.things "Batterie Status"
     BMS_TEMPERATURE(37003, INT16, 1, SIUnits.CELSIUS, "battery", "temperature"),
-    BMS_CHARGE_LIMIT(37004, UINT16, 0, Units.AMPERE, "battery", "charge-current-limit"),
-    BMS_DISCHARGE_LIMIT(37005, UINT16, 0, Units.AMPERE, "battery", "discharge-current-limit"),
-    BMS_SOC(37007, UINT16, 0, Units.PERCENT, "battery", "soc"),
-    BMS_SOH(37008, UINT16, 0, Units.PERCENT, "battery", "soh"),
+    BMS_CHARGE_LIMIT(37004, UINT16, "battery", "charge-limit"), // raw, PV.things "Batterieladelimit"
+    BMS_DISCHARGE_LIMIT(37005, UINT16, "battery", "discharge-limit"), // raw, PV.things "Batterieentladelimit"
+    BMS_SOC(37007, UINT16, "battery", "soc"), // raw, PV.things "Batterie State of Charge"
+    BMS_SOH(37008, UINT16, "battery", "soh"), // raw, PV.things "Batterie State of Health"
 
-    // --- Control (writable holding registers) ---
-    METER_TARGET_POWER_OFFSET(47120, INT16, 0, Units.WATT, "control", "meter-target-power-offset", true),
-    EMS_MODE(47511, UINT16, 0, null, "control", "ems-mode", true),
-    EMS_POWER_LIMIT(47512, UINT16, 0, Units.WATT, "control", "ems-power-limit", true);
+    // --- Proven poller 47120 (length 8) ---
+    METER_TARGET_POWER_OFFSET(47120, INT16, "control", "meter-target-power-offset", INT16), // "BezugEinspeisungAbgleich"
+
+    // --- Proven poller 47511 (length 16) ---
+    EMS_MODE(47511, UINT16, "control", "ems-mode", INT16), // raw, PV.things "Lademodus Batterie"
+    EMS_POWER_SET(47512, UINT16, "control", "ems-power-set", INT16); // raw, PV.things "batteryEMSPowerSet"
 
     private final int address;
-    private final ValueType type;
+    private final ValueType readType;
     private final int decimals;
     private final @Nullable Unit<?> unit;
     private final String group;
     private final String channel;
-    private final boolean writable;
+    private final @Nullable ValueType writeType;
 
-    GoodWeRegister(int address, ValueType type, int decimals, @Nullable Unit<?> unit, String group, String channel) {
-        this(address, type, decimals, unit, group, channel, false);
+    /** Raw read-only register, delivered exactly like a Modbus data thing. */
+    GoodWeRegister(int address, ValueType readType, String group, String channel) {
+        this(address, readType, 0, null, group, channel, null);
     }
 
-    GoodWeRegister(int address, ValueType type, int decimals, @Nullable Unit<?> unit, String group, String channel,
-            boolean writable) {
+    /** Raw writable register, written like a Modbus data thing with the given {@code writeValueType}. */
+    GoodWeRegister(int address, ValueType readType, String group, String channel, ValueType writeType) {
+        this(address, readType, 0, null, group, channel, writeType);
+    }
+
+    /** Additional read-only register, scaled by 10^-decimals and with an optional unit. */
+    GoodWeRegister(int address, ValueType readType, int decimals, @Nullable Unit<?> unit, String group,
+            String channel) {
+        this(address, readType, decimals, unit, group, channel, null);
+    }
+
+    GoodWeRegister(int address, ValueType readType, int decimals, @Nullable Unit<?> unit, String group, String channel,
+            @Nullable ValueType writeType) {
         this.address = address;
-        this.type = type;
+        this.readType = readType;
         this.decimals = decimals;
         this.unit = unit;
         this.group = group;
         this.channel = channel;
-        this.writable = writable;
+        this.writeType = writeType;
     }
 
     public int getAddress() {
         return address;
     }
 
-    public ValueType getType() {
-        return type;
+    public ValueType getReadType() {
+        return readType;
+    }
+
+    /** Value type used for writing, or {@code null} for read-only registers. */
+    public @Nullable ValueType getWriteType() {
+        return writeType;
     }
 
     /** Number of 16-bit registers this value occupies. */
     public int getRegisterCount() {
-        return type.getBits() / 16;
-    }
-
-    public String getGroup() {
-        return group;
-    }
-
-    public String getChannel() {
-        return channel;
+        return readType.getBits() / 16;
     }
 
     /** Channel id relative to the thing, e.g. {@code battery#soc}. */
@@ -177,60 +188,17 @@ public enum GoodWeRegister {
         return group + "#" + channel;
     }
 
-    public boolean isWritable() {
-        return writable;
-    }
-
-    /**
-     * Converts the raw register value into a channel state, applying scaling and unit.
-     */
+    /** Converts the decoded register value into the channel state. */
     public State toState(DecimalType raw) {
+        Unit<?> localUnit = unit;
+        if (localUnit == null && decimals == 0) {
+            return raw; // raw register: identical to a Modbus data thing
+        }
         // GoodWe reports an unavailable temperature sensor as 0x7FFF or 0xFFFF
-        if (unit == SIUnits.CELSIUS && (raw.intValue() == Short.MAX_VALUE || raw.intValue() == -1)) {
+        if (localUnit == SIUnits.CELSIUS && (raw.intValue() == Short.MAX_VALUE || raw.intValue() == -1)) {
             return UnDefType.UNDEF;
         }
         BigDecimal value = raw.toBigDecimal().movePointLeft(decimals);
-        Unit<?> localUnit = unit;
         return localUnit == null ? new DecimalType(value) : new QuantityType<>(value, localUnit);
-    }
-
-    /**
-     * Converts a command into the raw 16-bit register value to write.
-     *
-     * @throws IllegalArgumentException if the command is not numeric, cannot be converted to this register's unit or
-     *             is out of the register's value range
-     */
-    public int toRawValue(Command command) {
-        BigDecimal value;
-        Unit<?> localUnit = unit;
-        if (command instanceof QuantityType<?> quantity) {
-            QuantityType<?> converted = localUnit == null ? quantity : quantity.toUnit(localUnit);
-            if (converted == null) {
-                throw new IllegalArgumentException(
-                        "Cannot convert " + command + " to " + localUnit + " for channel " + getChannelId());
-            }
-            value = converted.toBigDecimal();
-        } else if (command instanceof DecimalType decimal) {
-            value = decimal.toBigDecimal();
-        } else {
-            throw new IllegalArgumentException("Unsupported command " + command + " for channel " + getChannelId());
-        }
-
-        int raw;
-        try {
-            raw = value.movePointRight(decimals).setScale(0, RoundingMode.HALF_UP).intValueExact();
-        } catch (ArithmeticException e) {
-            throw new IllegalArgumentException("Value " + value + " out of range for channel " + getChannelId());
-        }
-        int min = type == INT16 ? Short.MIN_VALUE : 0;
-        int max = type == INT16 ? Short.MAX_VALUE : 0xFFFF;
-        if (type != INT16 && type != UINT16) {
-            throw new IllegalArgumentException("Only 16-bit registers can be written, channel " + getChannelId());
-        }
-        if (raw < min || raw > max) {
-            throw new IllegalArgumentException(
-                    "Value " + value + " out of range [" + min + ".." + max + "] for channel " + getChannelId());
-        }
-        return raw & 0xFFFF;
     }
 }

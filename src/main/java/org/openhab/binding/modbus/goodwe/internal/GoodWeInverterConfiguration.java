@@ -22,6 +22,6 @@ import org.eclipse.jdt.annotation.NonNullByDefault;
 @NonNullByDefault
 public class GoodWeInverterConfiguration {
 
-    public int pollInterval = 10000;
+    public int pollInterval = 20000;
     public int maxTries = 3;
 }

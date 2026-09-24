@@ -35,7 +35,7 @@ public class GoodWeBindingConstants {
     public static final String PROP_ARM_FIRMWARE = "armFirmwareVersion";
     public static final String PROP_MODBUS_PROTOCOL = "modbusProtocolVersion";
 
-    /** First register of the device information block (serial number, model, firmware). */
+    /** Device information block (serial number, model, firmware), read once at startup. */
     public static final int DEVICE_INFO_START = 35000;
     public static final int DEVICE_INFO_LENGTH = 33;
 }
