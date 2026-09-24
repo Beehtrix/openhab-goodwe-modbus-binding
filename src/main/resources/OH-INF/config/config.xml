@@ -5,15 +5,97 @@
 	xsi:schemaLocation="https://openhab.org/schemas/config-description/v1.0.0 https://openhab.org/schemas/config-description-1.0.0.xsd">
 
 	<config-description uri="thing-type:modbus:goodwe-inverter">
-		<parameter name="pollInterval" type="integer" required="true" min="100" unit="ms">
+		<parameter-group name="safety">
+			<label>Safety</label>
+		</parameter-group>
+		<parameter name="pollInterval" type="integer" required="true" min="1000" unit="ms">
 			<label>Poll Interval</label>
-			<description>Time between polling the data in ms.</description>
+			<description>Time between two poll cycles in ms.</description>
 			<default>20000</default>
 		</parameter>
+		<parameter name="settingsPollInterval" type="integer" min="10" unit="s">
+			<label>Settings Poll Interval</label>
+			<description>Time between two reads of the settings in s.</description>
+			<default>300</default>
+			<advanced>true</advanced>
+		</parameter>
 		<parameter name="maxTries" type="integer" min="1">
-			<label>Maximum Tries When Reading</label>
-			<description>How many times a read or write is attempted before it counts as failed.</description>
+			<label>Maximum Tries</label>
+			<description>Attempts per request before it counts as failed.</description>
 			<default>3</default>
+			<advanced>true</advanced>
+		</parameter>
+		<parameter name="writeAccess" type="boolean" groupName="safety">
+			<label>Write Access</label>
+			<description>Allows writing settings to the inverter (channels of the Control and Compatibility groups, rule
+				actions). Off by default.</description>
+			<default>false</default>
+		</parameter>
+		<parameter name="allowUnknownModel" type="boolean" groupName="safety">
+			<label>Allow Unknown Model</label>
+			<description>Also read an inverter that is not recognized as GoodWe ET/EH/BT/BH. Such a device is never written
+				to.</description>
+			<default>false</default>
+			<advanced>true</advanced>
+		</parameter>
+	</config-description>
+
+	<config-description uri="thing-type:modbus:goodwe-inverter-udp">
+		<parameter-group name="safety">
+			<label>Safety</label>
+		</parameter-group>
+		<parameter name="hostname" type="text" required="true">
+			<context>network-address</context>
+			<label>Hostname</label>
+			<description>Hostname or IP address of the inverter.</description>
+		</parameter>
+		<parameter name="port" type="integer" min="1" max="65535">
+			<label>Port</label>
+			<description>UDP port of the GoodWe protocol, usually 8899.</description>
+			<default>8899</default>
+			<advanced>true</advanced>
+		</parameter>
+		<parameter name="unitId" type="integer" min="0" max="255">
+			<label>Unit ID</label>
+			<description>Modbus address of the inverter, 247 for ET devices.</description>
+			<default>247</default>
+			<advanced>true</advanced>
+		</parameter>
+		<parameter name="timeout" type="integer" min="100" unit="ms">
+			<label>Timeout</label>
+			<description>Time to wait for a response per attempt in ms.</description>
+			<default>1000</default>
+			<advanced>true</advanced>
+		</parameter>
+		<parameter name="retries" type="integer" min="0" max="10">
+			<label>Retries</label>
+			<description>Retries after a timeout.</description>
+			<default>3</default>
+			<advanced>true</advanced>
+		</parameter>
+		<parameter name="pollInterval" type="integer" required="true" min="1000" unit="ms">
+			<label>Poll Interval</label>
+			<description>Time between two poll cycles in ms.</description>
+			<default>20000</default>
+		</parameter>
+		<parameter name="settingsPollInterval" type="integer" min="10" unit="s">
+			<label>Settings Poll Interval</label>
+			<description>Time between two reads of the settings in s.</description>
+			<default>300</default>
+			<advanced>true</advanced>
+		</parameter>
+		<parameter name="writeAccess" type="boolean" groupName="safety">
+			<label>Write Access</label>
+			<description>Allows writing settings to the inverter (channels of the Control and Compatibility groups, rule
+				actions). Off by default.</description>
+			<default>false</default>
+		</parameter>
+		<parameter name="allowUnknownModel" type="boolean" groupName="safety">
+			<label>Allow Unknown Model</label>
+			<description>Also read an inverter that is not recognized as GoodWe ET/EH/BT/BH. Such a device is never written
+				to.</description>
+			<default>false</default>
+			<advanced>true</advanced>
 		</parameter>
 	</config-description>
 

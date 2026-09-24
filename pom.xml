@@ -64,6 +64,20 @@
       <scope>provided</scope>
     </dependency>
     <dependency>
+      <!-- AbstractDiscoveryService, DiscoveryResultBuilder (separate bundle from org.openhab.core) -->
+      <groupId>org.openhab.core.bundles</groupId>
+      <artifactId>org.openhab.core.config.discovery</artifactId>
+      <version>${openhab.core.version}</version>
+      <scope>provided</scope>
+    </dependency>
+    <dependency>
+      <!-- @RuleAction etc. for the thing actions -->
+      <groupId>org.openhab.core.bundles</groupId>
+      <artifactId>org.openhab.core.automation</artifactId>
+      <version>${openhab.core.version}</version>
+      <scope>provided</scope>
+    </dependency>
+    <dependency>
       <!-- The Modbus binding provides the TCP/serial bridges and BaseModbusThingHandler. It must be
            installed in openHAB for this add-on to start. -->
       <groupId>org.openhab.addons.bundles</groupId>

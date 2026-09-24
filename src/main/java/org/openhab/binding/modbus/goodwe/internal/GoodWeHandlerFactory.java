@@ -12,7 +12,7 @@
  */
 package org.openhab.binding.modbus.goodwe.internal;
 
-import static org.openhab.binding.modbus.goodwe.internal.GoodWeBindingConstants.THING_TYPE_ET_INVERTER;
+import static org.openhab.binding.modbus.goodwe.internal.GoodWeBindingConstants.*;
 
 import org.eclipse.jdt.annotation.NonNullByDefault;
 import org.eclipse.jdt.annotation.Nullable;
@@ -34,13 +34,16 @@ public class GoodWeHandlerFactory extends BaseThingHandlerFactory {
 
     @Override
     public boolean supportsThingType(ThingTypeUID thingTypeUID) {
-        return THING_TYPE_ET_INVERTER.equals(thingTypeUID);
+        return THING_TYPE_ET_INVERTER.equals(thingTypeUID) || THING_TYPE_ET_INVERTER_UDP.equals(thingTypeUID);
     }
 
     @Override
     protected @Nullable ThingHandler createHandler(Thing thing) {
-        if (THING_TYPE_ET_INVERTER.equals(thing.getThingTypeUID())) {
+        ThingTypeUID thingTypeUID = thing.getThingTypeUID();
+        if (THING_TYPE_ET_INVERTER.equals(thingTypeUID)) {
             return new GoodWeInverterHandler(thing);
+        } else if (THING_TYPE_ET_INVERTER_UDP.equals(thingTypeUID)) {
+            return new GoodWeUdpInverterHandler(thing);
         }
         return null;
     }

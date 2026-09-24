@@ -12,42 +12,59 @@
  */
 package org.openhab.binding.modbus.goodwe.internal;
 
+import static org.openhab.binding.modbus.goodwe.internal.GoodWeFeature.*;
+
 import org.eclipse.jdt.annotation.NonNullByDefault;
 
 /**
- * Register blocks, each read with one Modbus request (function code 03, holding registers).
+ * Register blocks, each read with one request (function code 03, holding registers).
  * <p>
- * GoodWe refuses the whole request if it touches a register the inverter does not provide, and one request can hold
- * at most 125 registers. The blocks marked "proven" are exactly the poller ranges of the hand-written configuration
- * that is known to work (PV.things) - do not widen or merge them. The other blocks only carry additional registers,
- * so if the inverter refuses one of them, only those additional channels are affected.
+ * GoodWe refuses a whole request if it touches a register the inverter does not provide, and one request can hold at
+ * most 125 registers. The blocks marked "proven" are exactly the poller ranges of a hand-written configuration known
+ * to work on a GW15K-ET - do not widen or merge them. The other blocks only carry additional registers, so if the
+ * inverter refuses one of them, only those channels are affected.
+ * <p>
+ * Settings blocks change rarely and are read at the (longer) settings interval.
  *
  * @author Carsten Mogge - Initial contribution
  */
 @NonNullByDefault
 public enum GoodWePollBlock {
 
-    /** Additional: PV strings, AC output, load, temperatures, battery voltage/current. */
-    INVERTER(35103, 79),
+    RUNNING(35100, 82, ALWAYS, false),
     /** Proven: poller 35182, length 121. */
-    RUN_INFO(35182, 121),
-    /** Additional: smart meter per phase. */
-    METER_PHASES(36013, 12),
+    RUN_INFO(35182, 121, ALWAYS, false),
+    MPPT(35337, 28, EXTENDED, false),
+    METER_BASIC(36004, 21, ALWAYS, false),
     /** Proven: poller 36025, length 2. */
-    METER(36025, 2),
+    METER(36025, 2, ALWAYS, false),
+    METER_TOTALS(36033, 10, ALWAYS, false),
+    METER_EXTENDED(36052, 6, EXTENDED, false),
     /** Proven: poller 37002, length 12. */
-    BATTERY(37002, 12),
+    BATTERY(37002, 12, ALWAYS, false),
+    BATTERY_CELLS(37020, 4, ALWAYS, false),
+    BATTERY2(39000, 7, GoodWeFeature.BATTERY2, false),
+    SETTINGS_BATTERY(45350, 9, ALWAYS, true),
+    SETTINGS_POWER_FACTOR(45482, 1, ALWAYS, true),
+    SETTINGS_OPERATION_MODE(47000, 1, ALWAYS, true),
+    SETTINGS_REMOTE_TIMEOUT(47117, 2, ALWAYS, true),
     /** Proven: poller 47120, length 8. */
-    METER_OFFSET(47120, 8),
+    METER_OFFSET(47120, 8, ALWAYS, false),
+    SETTINGS_SOC_PROTECTION(47500, 1, ALWAYS, true),
+    SETTINGS_EXPORT_LIMIT(47509, 2, ALWAYS, true),
     /** Proven: poller 47511, length 16. */
-    BATTERY_CONTROL(47511, 16);
+    BATTERY_CONTROL(47511, 16, ALWAYS, false);
 
     private final int start;
     private final int length;
+    private final GoodWeFeature feature;
+    private final boolean settings;
 
-    GoodWePollBlock(int start, int length) {
+    GoodWePollBlock(int start, int length, GoodWeFeature feature, boolean settings) {
         this.start = start;
         this.length = length;
+        this.feature = feature;
+        this.settings = settings;
     }
 
     public int getStart() {
@@ -56,6 +73,15 @@ public enum GoodWePollBlock {
 
     public int getLength() {
         return length;
+    }
+
+    public GoodWeFeature getFeature() {
+        return feature;
+    }
+
+    /** Settings blocks are read at the settings interval instead of every poll. */
+    public boolean isSettings() {
+        return settings;
     }
 
     public boolean contains(GoodWeRegister register) {

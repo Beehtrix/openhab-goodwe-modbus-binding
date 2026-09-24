@@ -15,13 +15,30 @@ package org.openhab.binding.modbus.goodwe.internal;
 import org.eclipse.jdt.annotation.NonNullByDefault;
 
 /**
- * Configuration of the GoodWe inverter thing.
+ * Configuration shared by both GoodWe thing types.
  *
  * @author Carsten Mogge - Initial contribution
  */
 @NonNullByDefault
 public class GoodWeInverterConfiguration {
 
+    /** Time between poll cycles in ms. */
     public int pollInterval = 20000;
+    /** Time between reads of the settings blocks in s. */
+    public int settingsPollInterval = 300;
+    /** Attempts per request (Modbus bridge only). */
     public int maxTries = 3;
+    /** Allow writing to the inverter. */
+    public boolean writeAccess = false;
+    /** Read an inverter whose model is not recognized as ET family (never written to). */
+    public boolean allowUnknownModel = false;
+
+    // UDP thing type only
+    public String hostname = "";
+    public int port = GoodWeBindingConstants.DEFAULT_UDP_PORT;
+    public int unitId = GoodWeBindingConstants.DEFAULT_UNIT_ID;
+    /** Response timeout per attempt in ms. */
+    public int timeout = 1000;
+    /** Retries after a timeout. */
+    public int retries = 3;
 }
