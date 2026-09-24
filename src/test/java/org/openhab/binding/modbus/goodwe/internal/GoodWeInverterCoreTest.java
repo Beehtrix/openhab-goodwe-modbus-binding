@@ -54,10 +54,15 @@ class GoodWeInverterCoreTest {
         final Set<Integer> unsupported = ConcurrentHashMap.newKeySet();
         final List<Integer> reads = new CopyOnWriteArrayList<>();
         final List<int[]> writes = new CopyOnWriteArrayList<>();
+        /** Blocks starting at these addresses never answer, like some firmware does for missing registers. */
+        final Set<Integer> hanging = ConcurrentHashMap.newKeySet();
 
         @Override
         public void read(int address, int count, Consumer<byte[]> onSuccess, Consumer<Exception> onFailure) {
             reads.add(address);
+            if (hanging.contains(address)) {
+                return;
+            }
             for (int a = address; a < address + count; a++) {
                 if (unsupported.contains(a)) {
                     onFailure.accept(new GoodWeRejectedException(2));
@@ -145,8 +150,13 @@ class GoodWeInverterCoreTest {
     }
 
     private GoodWeInverterCore start(boolean writeAccess, boolean allowUnknownModel, int lastSeenInterval) {
+        return start(writeAccess, allowUnknownModel, lastSeenInterval, 60000);
+    }
+
+    private GoodWeInverterCore start(boolean writeAccess, boolean allowUnknownModel, int lastSeenInterval,
+            int pollInterval) {
         GoodWeInverterConfiguration config = new GoodWeInverterConfiguration();
-        config.pollInterval = 60000;
+        config.pollInterval = pollInterval;
         config.writeAccess = writeAccess;
         config.allowUnknownModel = allowUnknownModel;
         config.lastSeenInterval = lastSeenInterval;
@@ -200,7 +210,7 @@ class GoodWeInverterCoreTest {
 
     /** A second full cycle, published directly. */
     private static void publishCycle(GoodWeInverterCore core) {
-        core.publish(Map.of(GoodWePollBlock.METER, new byte[4], GoodWePollBlock.BATTERY, new byte[24]), Map.of());
+        core.publish(Map.of(GoodWePollBlock.METER, new byte[4], GoodWePollBlock.BATTERY, new byte[24]), Map.of(), true);
     }
 
     @Test
@@ -233,9 +243,44 @@ class GoodWeInverterCoreTest {
         await(() -> recorder.states.containsKey("overview#last-seen"));
         recorder.states.remove("overview#last-seen");
         core.publish(Map.of(), Map.of(GoodWePollBlock.METER, new java.io.IOException("timeout"),
-                GoodWePollBlock.BATTERY, new java.io.IOException("timeout")));
+                GoodWePollBlock.BATTERY, new java.io.IOException("timeout")), true);
         assertFalse(recorder.states.containsKey("overview#last-seen"));
-        assertEquals(ThingStatus.OFFLINE, recorder.status);
+        // One failed cycle right after a successful one does not make the thing OFFLINE
+        assertEquals(ThingStatus.ONLINE, recorder.status);
+    }
+
+    @Test
+    void blockThatNeverAnswersDoesNotHoldBackTheOthers() throws InterruptedException {
+        // Reproduces a GW15K-ET with ARM firmware 8: meter registers 36033.. never answer
+        setupGw15kEt();
+        inverter.memory[36025] = 0;
+        inverter.memory[36026] = 1234;
+        inverter.hanging.add(36033);
+        start(false, false, 30, 2000);
+        await(() -> new DecimalType(1234).equals(recorder.states.get("compat#meter-total-power")));
+        assertEquals(new QuantityType<>(1234, Units.WATT), recorder.states.get("meter#power"));
+        assertTrue(recorder.states.containsKey("overview#house-consumption"));
+    }
+
+    @Test
+    void silentBlockIsSwitchedOffButProvenBlocksAreNot() throws InterruptedException {
+        setupGw15kEt();
+        GoodWeInverterCore core = start(false, false, 30);
+        await(() -> recorder.status == ThingStatus.ONLINE);
+        for (int i = 0; i < GoodWeInverterCore.SILENT_BLOCK_LIMIT; i++) {
+            core.publish(Map.of(GoodWePollBlock.BATTERY, new byte[24]),
+                    Map.of(GoodWePollBlock.METER_TOTALS, new java.io.IOException("timeout"), GoodWePollBlock.METER,
+                            new java.io.IOException("timeout")),
+                    true);
+        }
+        assertEquals(UnDefType.UNDEF, recorder.states.get("meter#reactive-power"));
+        int before = inverter.reads.size();
+        core.handleCommand("meter#reactive-power", org.openhab.core.types.RefreshType.REFRESH);
+        core.handleCommand("compat#meter-total-power", org.openhab.core.types.RefreshType.REFRESH);
+        await(() -> inverter.reads.size() > before);
+        Thread.sleep(100);
+        // Only the proven meter block is still read
+        assertEquals(List.of(36025), inverter.reads.subList(before, inverter.reads.size()));
     }
 
     @Test

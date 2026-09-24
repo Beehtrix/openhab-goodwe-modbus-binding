@@ -119,7 +119,7 @@ public class GoodWeUdpDiscoveryService extends AbstractDiscoveryService {
             }
             ThingUID uid = new ThingUID(THING_TYPE_ET_INVERTER_UDP,
                     model.getSerialNumber().replaceAll("[^A-Za-z0-9]", "").toLowerCase());
-            thingDiscovered(DiscoveryResultBuilder.create(uid).withLabel("GoodWe " + model.getModelName() + " (UDP)")
+            thingDiscovered(DiscoveryResultBuilder.create(uid).withLabel("GoodWe " + model.getDisplayName() + " (UDP)")
                     .withProperties(Map.of("hostname", host, PROP_SERIAL_NUMBER, model.getSerialNumber(),
                             PROP_MODEL_NAME, model.getModelName()))
                     .withRepresentationProperty(PROP_SERIAL_NUMBER).build());

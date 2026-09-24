@@ -72,6 +72,9 @@ public class GoodWeInverterCore {
     /** A refused block is retried after this time, in case a firmware update added the registers. */
     static final long REFUSED_BLOCK_RETRY_MILLIS = TimeUnit.HOURS.toMillis(1);
 
+    /** A non-proven block that times out this many times in a row while the inverter answers is switched off. */
+    static final int SILENT_BLOCK_LIMIT = 3;
+
     private final Logger logger = LoggerFactory.getLogger(GoodWeInverterCore.class);
 
     private final GoodWeTransport transport;
@@ -81,6 +84,8 @@ public class GoodWeInverterCore {
     private final String name;
 
     private final Map<GoodWePollBlock, Long> refusedUntil = new EnumMap<>(GoodWePollBlock.class);
+    /** Consecutive timeouts per block. */
+    private final Map<GoodWePollBlock, Integer> silentCount = new java.util.concurrent.ConcurrentHashMap<>();
     private volatile @Nullable GoodWeModel model;
     private volatile boolean modelVerified;
     private volatile boolean peakShavingSupported;
@@ -88,6 +93,7 @@ public class GoodWeInverterCore {
     private volatile @Nullable PollCycle currentCycle;
     private volatile long lastSettingsRead;
     private volatile long lastSeenPublished;
+    private volatile long lastSuccess;
     private volatile boolean disposed;
 
     public GoodWeInverterCore(GoodWeTransport transport, GoodWeInverterConfiguration config,
@@ -197,59 +203,97 @@ public class GoodWeInverterCore {
 
     // ===== Polling =====
 
-    /** Collects the answers of one poll cycle; publishes once every block has answered or failed. */
+    /**
+     * Collects the answers of one poll cycle and publishes them together, once every block has answered or failed,
+     * or at the cycle deadline, whichever comes first. Answers arriving after the deadline are published one by one,
+     * so a block that answers slowly or not at all can never hold back the others.
+     */
     private class PollCycle {
         private final long startedAt = System.currentTimeMillis();
         private final Map<GoodWePollBlock, byte[]> results = new EnumMap<>(GoodWePollBlock.class);
         private final Map<GoodWePollBlock, Exception> failures = new EnumMap<>(GoodWePollBlock.class);
         private int pending;
+        private boolean published;
 
         PollCycle(int blocks) {
             pending = blocks;
         }
 
         synchronized void success(GoodWePollBlock block, byte[] bytes) {
+            if (published) {
+                publish(Map.of(block, bytes), Map.of(), false);
+                return;
+            }
             results.put(block, bytes);
             countDown();
         }
 
         synchronized void failure(GoodWePollBlock block, Exception cause) {
+            if (published) {
+                publish(Map.of(), Map.of(block, cause), false);
+                return;
+            }
             failures.put(block, cause);
             countDown();
         }
 
-        synchronized boolean isDone() {
-            return pending == 0;
+        synchronized boolean isPending() {
+            return pending > 0;
         }
 
         private void countDown() {
-            if (--pending == 0 && currentCycle == this) {
-                publish(results, failures);
+            if (--pending == 0) {
+                flush();
             }
         }
+
+        synchronized void flush() {
+            if (published) {
+                return;
+            }
+            published = true;
+            if (pending > 0) {
+                logger.debug("GoodWe {}: {} register blocks did not answer within the cycle deadline", name,
+                        pending);
+            }
+            publish(new EnumMap<>(results), new EnumMap<>(failures), true);
+        }
+    }
+
+    /** Time after which a cycle publishes what it has, even if not every block has answered yet. */
+    private long cycleDeadlineMillis() {
+        return Math.max(2000, Math.min(config.pollInterval, 30000) * 3L / 4);
     }
 
     private void startCycle() {
         try {
             PollCycle previous = currentCycle;
-            if (previous != null && !previous.isDone()
-                    && System.currentTimeMillis() - previous.startedAt < Math.max(config.pollInterval, 30000)) {
-                logger.debug("GoodWe {}: previous poll cycle still running, skipping this one", name);
-                return;
+            if (previous != null && previous.isPending()) {
+                previous.flush();
+                if (System.currentTimeMillis() - previous.startedAt < 2L * config.pollInterval) {
+                    // Requests of the previous cycle are still queued; do not pile up more behind them
+                    logger.debug("GoodWe {}: previous poll cycle still running, skipping this one", name);
+                    return;
+                }
             }
             long now = System.currentTimeMillis();
             boolean readSettings = now - lastSettingsRead >= config.settingsPollInterval * 1000L;
             if (readSettings) {
                 lastSettingsRead = now;
             }
+            // Proven blocks first, so they are read close together and are never delayed by the others
             List<GoodWePollBlock> blocks = new ArrayList<>();
-            for (GoodWePollBlock block : GoodWePollBlock.values()) {
-                if (isActive(block, now) && (readSettings || !block.isSettings())) {
-                    blocks.add(block);
+            for (boolean proven : new boolean[] { true, false }) {
+                for (GoodWePollBlock block : GoodWePollBlock.values()) {
+                    if (block.isProven() == proven && isActive(block, now)
+                            && (readSettings || !block.isSettings())) {
+                        blocks.add(block);
+                    }
                 }
             }
             PollCycle cycle = new PollCycle(blocks.size());
             currentCycle = cycle;
+            scheduler.schedule(cycle::flush, cycleDeadlineMillis(), TimeUnit.MILLISECONDS);
             for (GoodWePollBlock block : blocks) {
                 transport.read(block.getStart(), block.getLength(), bytes -> cycle.success(block, bytes),
                         cause -> cycle.failure(block, cause));
@@ -259,7 +303,6 @@ public class GoodWeInverterCore {
             logger.debug("GoodWe {}: cannot poll: {}", name, e.getMessage(), e);
         }
     }
-
     private boolean isActive(GoodWePollBlock block, long now) {
         GoodWeModel detected = model;
         if (detected != null && !detected.has(block.getFeature())) {
@@ -273,41 +316,51 @@ public class GoodWeInverterCore {
 
     /** Re-reads one block right away, e.g. after a write or on REFRESH. */
     private void pollBlock(GoodWePollBlock block) {
-        transport.read(block.getStart(), block.getLength(), bytes -> publish(Map.of(block, bytes), Map.of()),
-                cause -> publish(Map.of(), Map.of(block, cause)));
+        transport.read(block.getStart(), block.getLength(), bytes -> publish(Map.of(block, bytes), Map.of(), false),
+                cause -> publish(Map.of(), Map.of(block, cause), false));
     }
 
-    synchronized void publish(Map<GoodWePollBlock, byte[]> results, Map<GoodWePollBlock, Exception> failures) {
+    /**
+     * Publishes the answers of a poll cycle ({@code cycle = true}) or of single, late or extra reads.
+     */
+    synchronized void publish(Map<GoodWePollBlock, byte[]> results, Map<GoodWePollBlock, Exception> failures,
+            boolean cycle) {
         if (disposed) {
             return;
         }
+        long now = System.currentTimeMillis();
+        if (!results.isEmpty()) {
+            lastSuccess = now;
+        }
+        // The inverter counts as reachable while any block answered recently
+        boolean reachable = lastSuccess > 0 && now - lastSuccess < 3L * config.pollInterval;
+
         Exception communicationError = null;
         for (Map.Entry<GoodWePollBlock, Exception> entry : failures.entrySet()) {
             GoodWePollBlock block = entry.getKey();
             Exception cause = entry.getValue();
             if (transport.isUnsupportedAddress(cause)) {
                 // Like goodwe/et.py: a range the inverter does not provide is not read again (here: for an hour)
-                boolean firstTime;
-                synchronized (refusedUntil) {
-                    firstTime = refusedUntil.put(block, System.currentTimeMillis() + REFUSED_BLOCK_RETRY_MILLIS) == null;
-                }
-                if (firstTime) {
-                    logger.info("GoodWe {}: inverter does not provide registers {}, related channels stay UNDEF",
-                            name, block);
-                }
-                setUndef(block);
+                disable(block, "the inverter does not provide registers " + block);
             } else if (transport.isRejected(cause)) {
                 logger.debug("GoodWe {}: inverter rejected reading registers {}: {}", name, block, cause.getMessage());
             } else {
                 // Timeout or connection problem: keep the last values, like a Modbus data thing does
                 logger.debug("GoodWe {}: reading registers {} failed: {}", name, block, cause.getMessage());
                 communicationError = cause;
+                int silent = silentCount.merge(block, 1, Integer::sum);
+                // Some firmware versions do not answer at all for registers they do not have. A block that stays
+                // silent while others answer is switched off like a refused one - except the proven blocks.
+                if (reachable && !block.isProven() && silent >= SILENT_BLOCK_LIMIT) {
+                    disable(block, "registers " + block + " did not answer " + silent
+                            + " times in a row although the inverter is reachable");
+                }
             }
         }
 
         if (!results.isEmpty()) {
             listener.updateStatus(ThingStatus.ONLINE, ThingStatusDetail.NONE, null);
-        } else if (communicationError != null) {
+        } else if (communicationError != null && !reachable) {
             listener.updateStatus(ThingStatus.OFFLINE, ThingStatusDetail.COMMUNICATION_ERROR,
                     "Failed to read from inverter: " + communicationError.getMessage());
         }
@@ -317,6 +370,7 @@ public class GoodWeInverterCore {
         for (Map.Entry<GoodWePollBlock, byte[]> entry : results.entrySet()) {
             GoodWePollBlock block = entry.getKey();
             byte[] bytes = entry.getValue();
+            silentCount.remove(block);
             synchronized (refusedUntil) {
                 if (refusedUntil.remove(block) != null) {
                     logger.info("GoodWe {}: registers {} are readable again", name, block);
@@ -347,9 +401,8 @@ public class GoodWeInverterCore {
             }
         }
 
-        // Derived channels only on a full cycle, so that all inputs come from the same cycle
-        if (results.size() + failures.size() > 1 && !results.isEmpty()) {
-            long now = System.currentTimeMillis();
+        // Derived channels only from a poll cycle, so that all inputs come from the same cycle
+        if (cycle && !results.isEmpty()) {
             for (GoodWeDerivedChannel derived : GoodWeDerivedChannel.values()) {
                 if (derived == GoodWeDerivedChannel.LAST_SEEN) {
                     // Throttled, so a short poll interval does not flood the event bus and persistence
@@ -359,7 +412,11 @@ public class GoodWeInverterCore {
                     lastSeenPublished = now;
                 }
                 try {
-                    listener.updateState(derived.getChannelId(), derived.calculate(values));
+                    State state = derived.calculate(values);
+                    // Inputs missing from this cycle: keep the last value instead of overwriting it with UNDEF
+                    if (state != UnDefType.UNDEF) {
+                        listener.updateState(derived.getChannelId(), state);
+                    }
                 } catch (RuntimeException e) {
                     logger.debug("GoodWe {}: could not calculate {}: {}", name, derived, e.getMessage());
                 }
@@ -367,6 +424,18 @@ public class GoodWeInverterCore {
         }
     }
 
+    /** Stops reading a block for an hour and sets its channels UNDEF; logged once per block. */
+    private void disable(GoodWePollBlock block, String reason) {
+        boolean firstTime;
+        synchronized (refusedUntil) {
+            firstTime = refusedUntil.put(block, System.currentTimeMillis() + REFUSED_BLOCK_RETRY_MILLIS) == null;
+        }
+        silentCount.remove(block);
+        if (firstTime) {
+            logger.info("GoodWe {}: {}; not reading them for an hour, related channels stay UNDEF", name, reason);
+        }
+        setUndef(block);
+    }
     private void setUndef(GoodWePollBlock block) {
         for (GoodWeRegister register : GoodWeRegister.values()) {
             if (block.contains(register)) {

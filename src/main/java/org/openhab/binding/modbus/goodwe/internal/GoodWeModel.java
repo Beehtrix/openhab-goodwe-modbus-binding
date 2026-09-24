@@ -158,6 +158,11 @@ public final class GoodWeModel {
         return acOutputType;
     }
 
+    /** Model name, or the serial number if the inverter reports no model name (seen on platform 745). */
+    public String getDisplayName() {
+        return modelName.isEmpty() ? serialNumber : modelName;
+    }
+
     public String getSerialNumber() {
         return serialNumber;
     }

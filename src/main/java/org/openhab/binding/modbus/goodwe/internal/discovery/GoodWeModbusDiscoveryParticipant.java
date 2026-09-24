@@ -75,7 +75,7 @@ public class GoodWeModbusDiscoveryParticipant implements ModbusDiscoveryParticip
                             ThingUID uid = new ThingUID(THING_TYPE_ET_INVERTER, handler.getUID(),
                                     model.getSerialNumber().replaceAll("[^A-Za-z0-9]", "").toLowerCase());
                             listener.thingDiscovered(DiscoveryResultBuilder.create(uid).withBridge(handler.getUID())
-                                    .withLabel("GoodWe " + model.getModelName())
+                                    .withLabel("GoodWe " + model.getDisplayName())
                                     .withProperties(Map.of(PROP_SERIAL_NUMBER, model.getSerialNumber(),
                                             PROP_MODEL_NAME, model.getModelName()))
                                     .withRepresentationProperty(PROP_SERIAL_NUMBER).build());
