@@ -1,0 +1,462 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<thing:thing-descriptions bindingId="modbus"
+	xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance"
+	xmlns:thing="https://openhab.org/schemas/thing-description/v1.0.0"
+	xsi:schemaLocation="https://openhab.org/schemas/thing-description/v1.0.0 https://openhab.org/schemas/thing-description-1.0.0.xsd">
+
+	<thing-type id="goodwe-et-inverter">
+		<supported-bridge-type-refs>
+			<bridge-type-ref id="tcp"/>
+			<bridge-type-ref id="serial"/>
+		</supported-bridge-type-refs>
+
+		<label>GoodWe ET/EH/BT/BH Inverter</label>
+		<description>GoodWe hybrid inverter (ET, EH, BT, BH series) connected via Modbus.</description>
+		<category>Inverter</category>
+		<semantic-equipment-tag>Inverter</semantic-equipment-tag>
+		<channel-groups>
+			<channel-group id="overview" typeId="goodwe-overview"/>
+			<channel-group id="pv" typeId="goodwe-pv"/>
+			<channel-group id="grid" typeId="goodwe-grid"/>
+			<channel-group id="meter" typeId="goodwe-meter"/>
+			<channel-group id="battery" typeId="goodwe-battery"/>
+			<channel-group id="energy" typeId="goodwe-energy"/>
+			<channel-group id="control" typeId="goodwe-control"/>
+		</channel-groups>
+		<config-description-ref uri="thing-type:modbus:goodwe-inverter"/>
+	</thing-type>
+
+	<!-- Channel groups -->
+
+	<channel-group-type id="goodwe-overview">
+		<label>Overview</label>
+		<channels>
+			<channel id="pv-power" typeId="goodwe-power">
+				<label>PV Power</label>
+				<description>Total power of all PV strings.</description>
+			</channel>
+			<channel id="inverter-power" typeId="goodwe-power">
+				<label>Inverter Power</label>
+			</channel>
+			<channel id="active-power" typeId="goodwe-power">
+				<label>Active Power</label>
+				<description>Active power at the inverter's grid port. Positive = export to the grid.</description>
+			</channel>
+			<channel id="load-power" typeId="goodwe-power">
+				<label>Load Power</label>
+				<description>Power consumed by the house.</description>
+			</channel>
+			<channel id="backup-load-power" typeId="goodwe-power">
+				<label>Backup Load Power</label>
+			</channel>
+			<channel id="work-mode" typeId="goodwe-work-mode"/>
+			<channel id="grid-mode" typeId="goodwe-grid-mode"/>
+			<channel id="temperature-air" typeId="goodwe-temperature">
+				<label>Inverter Temperature (Air)</label>
+			</channel>
+			<channel id="temperature-radiator" typeId="goodwe-temperature">
+				<label>Inverter Temperature (Radiator)</label>
+			</channel>
+			<channel id="warning-code" typeId="goodwe-code">
+				<label>Warning Code</label>
+			</channel>
+			<channel id="error-codes" typeId="goodwe-code">
+				<label>Error Codes</label>
+				<description>Bitmap of active inverter errors, 0 = no error.</description>
+			</channel>
+		</channels>
+	</channel-group-type>
+
+	<channel-group-type id="goodwe-pv">
+		<label>PV Strings</label>
+		<channels>
+			<channel id="pv1-voltage" typeId="goodwe-voltage">
+				<label>PV1 Voltage</label>
+			</channel>
+			<channel id="pv1-current" typeId="goodwe-current">
+				<label>PV1 Current</label>
+			</channel>
+			<channel id="pv1-power" typeId="goodwe-power">
+				<label>PV1 Power</label>
+			</channel>
+			<channel id="pv2-voltage" typeId="goodwe-voltage">
+				<label>PV2 Voltage</label>
+			</channel>
+			<channel id="pv2-current" typeId="goodwe-current">
+				<label>PV2 Current</label>
+			</channel>
+			<channel id="pv2-power" typeId="goodwe-power">
+				<label>PV2 Power</label>
+			</channel>
+			<channel id="pv3-voltage" typeId="goodwe-voltage">
+				<label>PV3 Voltage</label>
+			</channel>
+			<channel id="pv3-current" typeId="goodwe-current">
+				<label>PV3 Current</label>
+			</channel>
+			<channel id="pv3-power" typeId="goodwe-power">
+				<label>PV3 Power</label>
+			</channel>
+			<channel id="pv4-voltage" typeId="goodwe-voltage">
+				<label>PV4 Voltage</label>
+			</channel>
+			<channel id="pv4-current" typeId="goodwe-current">
+				<label>PV4 Current</label>
+			</channel>
+			<channel id="pv4-power" typeId="goodwe-power">
+				<label>PV4 Power</label>
+			</channel>
+		</channels>
+	</channel-group-type>
+
+	<channel-group-type id="goodwe-grid">
+		<label>Inverter AC Output</label>
+		<channels>
+			<channel id="l1-voltage" typeId="goodwe-voltage">
+				<label>L1 Voltage</label>
+			</channel>
+			<channel id="l1-current" typeId="goodwe-current">
+				<label>L1 Current</label>
+			</channel>
+			<channel id="l1-frequency" typeId="goodwe-frequency">
+				<label>L1 Frequency</label>
+			</channel>
+			<channel id="l1-power" typeId="goodwe-power">
+				<label>L1 Power</label>
+			</channel>
+			<channel id="l2-voltage" typeId="goodwe-voltage">
+				<label>L2 Voltage</label>
+			</channel>
+			<channel id="l2-current" typeId="goodwe-current">
+				<label>L2 Current</label>
+			</channel>
+			<channel id="l2-frequency" typeId="goodwe-frequency">
+				<label>L2 Frequency</label>
+			</channel>
+			<channel id="l2-power" typeId="goodwe-power">
+				<label>L2 Power</label>
+			</channel>
+			<channel id="l3-voltage" typeId="goodwe-voltage">
+				<label>L3 Voltage</label>
+			</channel>
+			<channel id="l3-current" typeId="goodwe-current">
+				<label>L3 Current</label>
+			</channel>
+			<channel id="l3-frequency" typeId="goodwe-frequency">
+				<label>L3 Frequency</label>
+			</channel>
+			<channel id="l3-power" typeId="goodwe-power">
+				<label>L3 Power</label>
+			</channel>
+		</channels>
+	</channel-group-type>
+
+	<channel-group-type id="goodwe-meter">
+		<label>Smart Meter</label>
+		<description>Values of the GoodWe smart meter (GM1000/GM3000) at the grid connection point.</description>
+		<channels>
+			<channel id="total-power" typeId="goodwe-power">
+				<label>Grid Power</label>
+				<description>Power at the grid connection point. Positive = export (feed-in), negative = import.</description>
+			</channel>
+			<channel id="l1-power" typeId="goodwe-power">
+				<label>Grid Power L1</label>
+			</channel>
+			<channel id="l2-power" typeId="goodwe-power">
+				<label>Grid Power L2</label>
+			</channel>
+			<channel id="l3-power" typeId="goodwe-power">
+				<label>Grid Power L3</label>
+			</channel>
+			<channel id="frequency" typeId="goodwe-frequency">
+				<label>Grid Frequency</label>
+			</channel>
+			<channel id="power-factor" typeId="goodwe-power-factor"/>
+		</channels>
+	</channel-group-type>
+
+	<channel-group-type id="goodwe-battery">
+		<label>Battery</label>
+		<category>Battery</category>
+		<channels>
+			<channel id="soc" typeId="goodwe-soc"/>
+			<channel id="soh" typeId="goodwe-soh"/>
+			<channel id="power" typeId="goodwe-power">
+				<label>Battery Power</label>
+				<description>Positive = discharging, negative = charging.</description>
+			</channel>
+			<channel id="voltage" typeId="goodwe-voltage">
+				<label>Battery Voltage</label>
+			</channel>
+			<channel id="current" typeId="goodwe-current">
+				<label>Battery Current</label>
+			</channel>
+			<channel id="mode" typeId="goodwe-battery-mode"/>
+			<channel id="temperature" typeId="goodwe-temperature">
+				<label>Battery Temperature</label>
+			</channel>
+			<channel id="bms-status" typeId="goodwe-code">
+				<label>BMS Status</label>
+			</channel>
+			<channel id="charge-current-limit" typeId="goodwe-current-limit">
+				<label>Charge Current Limit</label>
+			</channel>
+			<channel id="discharge-current-limit" typeId="goodwe-current-limit">
+				<label>Discharge Current Limit</label>
+			</channel>
+		</channels>
+	</channel-group-type>
+
+	<channel-group-type id="goodwe-energy">
+		<label>Energy</label>
+		<channels>
+			<channel id="pv-today" typeId="goodwe-energy">
+				<label>PV Generation Today</label>
+			</channel>
+			<channel id="pv-total" typeId="goodwe-energy-total">
+				<label>PV Generation Total</label>
+			</channel>
+			<channel id="export-today" typeId="goodwe-energy">
+				<label>Grid Export Today</label>
+			</channel>
+			<channel id="export-total" typeId="goodwe-energy-total">
+				<label>Grid Export Total</label>
+			</channel>
+			<channel id="import-today" typeId="goodwe-energy">
+				<label>Grid Import Today</label>
+			</channel>
+			<channel id="import-total" typeId="goodwe-energy-total">
+				<label>Grid Import Total</label>
+			</channel>
+			<channel id="load-today" typeId="goodwe-energy">
+				<label>Load Today</label>
+			</channel>
+			<channel id="load-total" typeId="goodwe-energy-total">
+				<label>Load Total</label>
+			</channel>
+			<channel id="battery-charge-today" typeId="goodwe-energy">
+				<label>Battery Charge Today</label>
+			</channel>
+			<channel id="battery-charge-total" typeId="goodwe-energy-total">
+				<label>Battery Charge Total</label>
+			</channel>
+			<channel id="battery-discharge-today" typeId="goodwe-energy">
+				<label>Battery Discharge Today</label>
+			</channel>
+			<channel id="battery-discharge-total" typeId="goodwe-energy-total">
+				<label>Battery Discharge Total</label>
+			</channel>
+			<channel id="operating-hours" typeId="goodwe-operating-hours"/>
+		</channels>
+	</channel-group-type>
+
+	<channel-group-type id="goodwe-control">
+		<label>Control</label>
+		<description>Writable EMS settings. Changes take effect on the inverter immediately.</description>
+		<channels>
+			<channel id="ems-mode" typeId="goodwe-ems-mode"/>
+			<channel id="ems-power-limit" typeId="goodwe-ems-power-limit"/>
+			<channel id="meter-target-power-offset" typeId="goodwe-meter-target-power-offset"/>
+		</channels>
+	</channel-group-type>
+
+	<!-- Measurement channel types -->
+
+	<channel-type id="goodwe-power">
+		<item-type unitHint="W">Number:Power</item-type>
+		<label>Power</label>
+		<category>Energy</category>
+		<tags>
+			<tag>Measurement</tag>
+			<tag>Power</tag>
+		</tags>
+		<state readOnly="true" pattern="%.0f %unit%"/>
+	</channel-type>
+
+	<channel-type id="goodwe-voltage" advanced="true">
+		<item-type unitHint="V">Number:ElectricPotential</item-type>
+		<label>Voltage</label>
+		<category>Energy</category>
+		<tags>
+			<tag>Measurement</tag>
+			<tag>Voltage</tag>
+		</tags>
+		<state readOnly="true" pattern="%.1f %unit%"/>
+	</channel-type>
+
+	<channel-type id="goodwe-current" advanced="true">
+		<item-type unitHint="A">Number:ElectricCurrent</item-type>
+		<label>Current</label>
+		<category>Energy</category>
+		<tags>
+			<tag>Measurement</tag>
+			<tag>Current</tag>
+		</tags>
+		<state readOnly="true" pattern="%.1f %unit%"/>
+	</channel-type>
+
+	<channel-type id="goodwe-current-limit" advanced="true">
+		<item-type unitHint="A">Number:ElectricCurrent</item-type>
+		<label>Current Limit</label>
+		<state readOnly="true" pattern="%.0f %unit%"/>
+	</channel-type>
+
+	<channel-type id="goodwe-frequency" advanced="true">
+		<item-type unitHint="Hz">Number:Frequency</item-type>
+		<label>Frequency</label>
+		<tags>
+			<tag>Measurement</tag>
+			<tag>Frequency</tag>
+		</tags>
+		<state readOnly="true" pattern="%.2f %unit%"/>
+	</channel-type>
+
+	<channel-type id="goodwe-temperature" advanced="true">
+		<item-type unitHint="°C">Number:Temperature</item-type>
+		<label>Temperature</label>
+		<category>Temperature</category>
+		<tags>
+			<tag>Measurement</tag>
+			<tag>Temperature</tag>
+		</tags>
+		<state readOnly="true" pattern="%.1f %unit%"/>
+	</channel-type>
+
+	<channel-type id="goodwe-energy">
+		<item-type unitHint="kWh">Number:Energy</item-type>
+		<label>Energy</label>
+		<category>Energy</category>
+		<tags>
+			<tag>Measurement</tag>
+			<tag>Energy</tag>
+		</tags>
+		<state readOnly="true" pattern="%.1f %unit%"/>
+	</channel-type>
+
+	<channel-type id="goodwe-energy-total" advanced="true">
+		<item-type unitHint="kWh">Number:Energy</item-type>
+		<label>Energy Total</label>
+		<category>Energy</category>
+		<tags>
+			<tag>Measurement</tag>
+			<tag>Energy</tag>
+		</tags>
+		<state readOnly="true" pattern="%.1f %unit%"/>
+	</channel-type>
+
+	<channel-type id="goodwe-operating-hours" advanced="true">
+		<item-type unitHint="h">Number:Time</item-type>
+		<label>Operating Hours</label>
+		<state readOnly="true" pattern="%.0f %unit%"/>
+	</channel-type>
+
+	<channel-type id="goodwe-soc">
+		<item-type unitHint="%">Number:Dimensionless</item-type>
+		<label>Battery State of Charge</label>
+		<category>Battery</category>
+		<state readOnly="true" min="0" max="100" pattern="%.0f %unit%"/>
+	</channel-type>
+
+	<channel-type id="goodwe-soh" advanced="true">
+		<item-type unitHint="%">Number:Dimensionless</item-type>
+		<label>Battery State of Health</label>
+		<category>Battery</category>
+		<state readOnly="true" min="0" max="100" pattern="%.0f %unit%"/>
+	</channel-type>
+
+	<channel-type id="goodwe-power-factor" advanced="true">
+		<item-type>Number</item-type>
+		<label>Power Factor</label>
+		<state readOnly="true" pattern="%.3f"/>
+	</channel-type>
+
+	<channel-type id="goodwe-code" advanced="true">
+		<item-type>Number</item-type>
+		<label>Status Code</label>
+		<state readOnly="true" pattern="%d"/>
+	</channel-type>
+
+	<!-- Status channel types -->
+
+	<channel-type id="goodwe-work-mode">
+		<item-type>Number</item-type>
+		<label>Work Mode</label>
+		<state readOnly="true">
+			<options>
+				<option value="0">Wait</option>
+				<option value="1">Normal (On-Grid)</option>
+				<option value="2">Normal (Off-Grid)</option>
+				<option value="3">Fault</option>
+				<option value="4">Firmware Update</option>
+				<option value="5">Self-Check</option>
+			</options>
+		</state>
+	</channel-type>
+
+	<channel-type id="goodwe-grid-mode" advanced="true">
+		<item-type>Number</item-type>
+		<label>Grid Mode</label>
+		<state readOnly="true">
+			<options>
+				<option value="0">Not Connected</option>
+				<option value="1">Connected</option>
+				<option value="2">Fault</option>
+			</options>
+		</state>
+	</channel-type>
+
+	<channel-type id="goodwe-battery-mode">
+		<item-type>Number</item-type>
+		<label>Battery Mode</label>
+		<category>Battery</category>
+		<state readOnly="true">
+			<options>
+				<option value="0">No Battery</option>
+				<option value="1">Standby</option>
+				<option value="2">Discharging</option>
+				<option value="3">Charging</option>
+				<option value="4">Waiting for Charge</option>
+				<option value="5">Waiting for Discharge</option>
+			</options>
+		</state>
+	</channel-type>
+
+	<!-- Control channel types -->
+
+	<channel-type id="goodwe-ems-mode">
+		<item-type>Number</item-type>
+		<label>EMS Mode</label>
+		<description>Energy management mode of the inverter. Use together with the EMS power limit.</description>
+		<state>
+			<options>
+				<option value="1">Auto (Self-Use)</option>
+				<option value="2">Charge PV</option>
+				<option value="3">Discharge PV</option>
+				<option value="4">Import AC</option>
+				<option value="5">Export AC</option>
+				<option value="6">Conserve</option>
+				<option value="7">Off-Grid</option>
+				<option value="8">Battery Standby</option>
+				<option value="9">Buy Power</option>
+				<option value="10">Sell Power</option>
+				<option value="11">Charge Battery</option>
+				<option value="12">Discharge Battery</option>
+			</options>
+		</state>
+	</channel-type>
+
+	<channel-type id="goodwe-ems-power-limit">
+		<item-type unitHint="W">Number:Power</item-type>
+		<label>EMS Power Limit</label>
+		<description>Charge/discharge power used by the selected EMS mode.</description>
+		<state min="0" max="65535" step="100" pattern="%.0f %unit%"/>
+	</channel-type>
+
+	<channel-type id="goodwe-meter-target-power-offset" advanced="true">
+		<item-type unitHint="W">Number:Power</item-type>
+		<label>Meter Target Power Offset</label>
+		<description>Shifts the grid power the inverter regulates to in self-use mode.</description>
+		<state min="-32768" max="32767" step="10" pattern="%.0f %unit%"/>
+	</channel-type>
+
+</thing:thing-descriptions>

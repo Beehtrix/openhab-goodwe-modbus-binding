@@ -1,0 +1,10 @@
+Bundle-SymbolicName: ${project.artifactId}
+Bundle-Name: openHAB Add-ons :: Bundles :: Modbus GoodWe Binding
+Bundle-Vendor: openHAB
+Bundle-Category: binding
+
+Private-Package: \
+    org.openhab.binding.modbus.goodwe.internal.*
+
+-dsannotations: *
+-sources: true

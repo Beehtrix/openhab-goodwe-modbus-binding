@@ -1,0 +1,14 @@
+This content is produced and maintained by contributors to this project.
+
+* Project license: see LICENSE (Eclipse Public License 2.0), matching openHAB add-on convention.
+
+The GoodWe register map (addresses, value types and scaling) in
+`src/main/java/org/openhab/binding/modbus/goodwe/internal/GoodWeRegister.java` follows the goodwe Python
+library by Marcel Blijleven:
+
+    https://github.com/marcelblijleven/goodwe
+
+That project is MIT licensed.
+
+The structure of the handler follows the openHAB Modbus Sungrow binding
+(https://github.com/openhab/openhab-addons, EPL-2.0).
