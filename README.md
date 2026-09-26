@@ -15,7 +15,7 @@ The register map, model detection, value tables, UDP protocol and control sequen
 [goodwe Python library](https://github.com/marcelblijleven/goodwe), which also powers the Home Assistant GoodWe
 integration. Register types were cross-checked with GoodWe's Modbus protocol map (ARM745, 2022-12-31).
 
-> **Status: early version (0.1.0).** Reading over Modbus TCP runs on a GW15K-ET (platform 745, ARM firmware 8) with
+> **Status: early version (5.2.1).** Reading over Modbus TCP runs on a GW15K-ET (platform 745, ARM firmware 8) with
 > a BYD Battery-Box Premium HVM. Not yet tested: the UDP connection, writing to the inverter, other models. Start
 > with `writeAccess = false` and check the values before enabling writes. Feedback welcome.
 
