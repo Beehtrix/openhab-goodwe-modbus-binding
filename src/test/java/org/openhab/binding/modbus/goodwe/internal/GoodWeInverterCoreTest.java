@@ -259,7 +259,8 @@ class GoodWeInverterCoreTest {
         start(false, false, 30, 2000);
         await(() -> new DecimalType(1234).equals(recorder.states.get("compat#meter-total-power")));
         assertEquals(new QuantityType<>(1234, Units.WATT), recorder.states.get("meter#power"));
-        assertTrue(recorder.states.containsKey("overview#house-consumption"));
+        // Derived from several blocks and published after them, so on a slow machine it can trail the meter value
+        await(() -> recorder.states.containsKey("overview#house-consumption"));
     }
 
     @Test
