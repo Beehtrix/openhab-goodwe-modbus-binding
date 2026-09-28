@@ -40,20 +40,20 @@ public enum GoodWeChannelType {
             List.of("Measurement", "Power"), Map.of()),
     REACTIVE_POWER_ADV("goodwe-reactive-power", "Number:Power", "var", "%.0f %unit%", true, true, "Reactive Power",
             null, "Energy", List.of("Measurement", "Power"), Map.of()),
-    APPARENT_POWER_ADV("goodwe-apparent-power", "Number:Power", "VA", "%.0f %unit%", true, true, "Apparent Power",
-            null, "Energy", List.of("Measurement", "Power"), Map.of()),
-    VOLTAGE_ADV("goodwe-voltage", "Number:ElectricPotential", "V", "%.1f %unit%", true, true, "Voltage", null,
-            "Energy", List.of("Measurement", "Voltage"), Map.of()),
-    CELL_VOLTAGE_ADV("goodwe-cell-voltage", "Number:ElectricPotential", "V", "%.3f %unit%", true, true,
-            "Cell Voltage", null, "Energy", List.of("Measurement", "Voltage"), Map.of()),
+    APPARENT_POWER_ADV("goodwe-apparent-power", "Number:Power", "VA", "%.0f %unit%", true, true, "Apparent Power", null,
+            "Energy", List.of("Measurement", "Power"), Map.of()),
+    VOLTAGE_ADV("goodwe-voltage", "Number:ElectricPotential", "V", "%.1f %unit%", true, true, "Voltage", null, "Energy",
+            List.of("Measurement", "Voltage"), Map.of()),
+    CELL_VOLTAGE_ADV("goodwe-cell-voltage", "Number:ElectricPotential", "V", "%.3f %unit%", true, true, "Cell Voltage",
+            null, "Energy", List.of("Measurement", "Voltage"), Map.of()),
     CURRENT_ADV("goodwe-current", "Number:ElectricCurrent", "A", "%.1f %unit%", true, true, "Current", null, "Energy",
             List.of("Measurement", "Current"), Map.of()),
     FREQUENCY_ADV("goodwe-frequency", "Number:Frequency", "Hz", "%.2f %unit%", true, true, "Frequency", null, null,
             List.of("Measurement", "Frequency"), Map.of()),
     TEMPERATURE("goodwe-temperature", "Number:Temperature", "°C", "%.1f %unit%", false, true, "Temperature", null,
             "Temperature", List.of("Measurement", "Temperature"), Map.of()),
-    TEMPERATURE_ADV("goodwe-temperature-advanced", "Number:Temperature", "°C", "%.1f %unit%", true, true,
-            "Temperature", null, "Temperature", List.of("Measurement", "Temperature"), Map.of()),
+    TEMPERATURE_ADV("goodwe-temperature-advanced", "Number:Temperature", "°C", "%.1f %unit%", true, true, "Temperature",
+            null, "Temperature", List.of("Measurement", "Temperature"), Map.of()),
     ENERGY("goodwe-energy", "Number:Energy", "kWh", "%.1f %unit%", false, true, "Energy", null, "Energy",
             List.of("Measurement", "Energy"), Map.of()),
     ENERGY_ADV("goodwe-energy-advanced", "Number:Energy", "kWh", "%.1f %unit%", true, true, "Energy", null, "Energy",
@@ -62,10 +62,10 @@ public enum GoodWeChannelType {
             Map.of()),
     PERCENT("goodwe-percent", "Number:Dimensionless", "%", "%.0f %unit%", false, true, "Percentage", null, null,
             List.of("Measurement"), Map.of()),
-    PERCENT_ADV("goodwe-percent-advanced", "Number:Dimensionless", "%", "%.0f %unit%", true, true, "Percentage",
-            null, null, List.of("Measurement"), Map.of()),
-    POWER_FACTOR_ADV("goodwe-power-factor", "Number", null, "%.3f", true, true, "Power Factor", null, null,
-            List.of(), Map.of()),
+    PERCENT_ADV("goodwe-percent-advanced", "Number:Dimensionless", "%", "%.0f %unit%", true, true, "Percentage", null,
+            null, List.of("Measurement"), Map.of()),
+    POWER_FACTOR_ADV("goodwe-power-factor", "Number", null, "%.3f", true, true, "Power Factor", null, null, List.of(),
+            Map.of()),
     NUMBER_ADV("goodwe-number", "Number", null, "%d", true, true, "Code", null, null, List.of(), Map.of()),
     TIMESTAMP_ADV("goodwe-timestamp", "DateTime", null, null, true, true, "Inverter Time",
             "Clock of the inverter at the time of the reading.", "Time", List.of(), Map.of()),
@@ -97,8 +97,8 @@ public enum GoodWeChannelType {
             null, List.of(), GoodWeCodes.OPERATION_MODES),
     POWER_WRITABLE("goodwe-power-writable", "Number:Power", "W", "%.0f %unit%", false, false, "Power", null, "Energy",
             List.of("Setpoint", "Power"), Map.of()),
-    PERCENT_WRITABLE("goodwe-percent-writable", "Number:Dimensionless", "%", "%.0f %unit%", false, false,
-            "Percentage", null, null, List.of("Setpoint"), Map.of());
+    PERCENT_WRITABLE("goodwe-percent-writable", "Number:Dimensionless", "%", "%.0f %unit%", false, false, "Percentage",
+            null, null, List.of("Setpoint"), Map.of());
 
     private final String id;
     private final String itemType;
@@ -112,9 +112,9 @@ public enum GoodWeChannelType {
     private final List<String> tags;
     private final Map<Integer, String> options;
 
-    GoodWeChannelType(String id, String itemType, @Nullable String unitHint, @Nullable String pattern,
-            boolean advanced, boolean readOnly, String label, @Nullable String description, @Nullable String category,
-            List<String> tags, Map<Integer, String> options) {
+    GoodWeChannelType(String id, String itemType, @Nullable String unitHint, @Nullable String pattern, boolean advanced,
+            boolean readOnly, String label, @Nullable String description, @Nullable String category, List<String> tags,
+            Map<Integer, String> options) {
         this.id = id;
         this.itemType = itemType;
         this.unitHint = unitHint;
@@ -175,6 +175,5 @@ public enum GoodWeChannelType {
     /** Raw channels deliver the plain register value, exactly like a Modbus data thing. */
     public boolean isRaw() {
         return this == RAW || this == RAW_WRITABLE;
-
     }
 }

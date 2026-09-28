@@ -64,10 +64,8 @@ public class GoodWeModbusDiscoveryParticipant implements ModbusDiscoveryParticip
             listener.discoveryFinished();
             return;
         }
-        comms.submitOneTimePoll(
-                new ModbusReadRequestBlueprint(slaveId, ModbusReadFunctionCode.READ_MULTIPLE_REGISTERS,
-                        DEVICE_INFO_START, GoodWeModel.REGISTER_COUNT, 1),
-                result -> {
+        comms.submitOneTimePoll(new ModbusReadRequestBlueprint(slaveId, ModbusReadFunctionCode.READ_MULTIPLE_REGISTERS,
+                DEVICE_INFO_START, GoodWeModel.REGISTER_COUNT, 1), result -> {
                     result.getRegisters().ifPresent(registers -> {
                         GoodWeModel model = GoodWeModel.parse(registers.getBytes());
                         if (model.isEtFamily() && !model.getSerialNumber().isEmpty()) {
@@ -76,8 +74,8 @@ public class GoodWeModbusDiscoveryParticipant implements ModbusDiscoveryParticip
                                     model.getSerialNumber().replaceAll("[^A-Za-z0-9]", "").toLowerCase());
                             listener.thingDiscovered(DiscoveryResultBuilder.create(uid).withBridge(handler.getUID())
                                     .withLabel("GoodWe " + model.getDisplayName())
-                                    .withProperties(Map.of(PROP_SERIAL_NUMBER, model.getSerialNumber(),
-                                            PROP_MODEL_NAME, model.getModelName()))
+                                    .withProperties(Map.of(PROP_SERIAL_NUMBER, model.getSerialNumber(), PROP_MODEL_NAME,
+                                            model.getModelName()))
                                     .withRepresentationProperty(PROP_SERIAL_NUMBER).build());
                         }
                     });

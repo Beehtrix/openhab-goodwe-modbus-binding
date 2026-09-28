@@ -40,8 +40,8 @@ public final class GoodWeCodes {
     }
 
     /** Register 35187, WORK_MODES_ET. */
-    public static final Map<Integer, String> WORK_MODES = map(0, "Wait", 1, "Normal (On-Grid)", 2,
-            "Normal (Off-Grid)", 3, "Fault", 4, "Flash / Firmware Update", 5, "Check");
+    public static final Map<Integer, String> WORK_MODES = map(0, "Wait", 1, "Normal (On-Grid)", 2, "Normal (Off-Grid)",
+            3, "Fault", 4, "Flash / Firmware Update", 5, "Check");
 
     /** Register 35184, BATTERY_MODES. */
     public static final Map<Integer, String> BATTERY_MODES = map(0, "No Battery", 1, "Standby", 2, "Discharging", 3,
@@ -57,9 +57,9 @@ public final class GoodWeCodes {
     public static final Map<Integer, String> LOAD_MODES = map(0, "Disconnected", 1, "Connected");
 
     /** Register 47511, EMSMode of goodwe/inverter.py and table 8-16 of the protocol map. */
-    public static final Map<Integer, String> EMS_MODES = map(1, "Auto (Self-Use)", 2, "Charge PV", 3,
-            "Discharge PV", 4, "Import AC", 5, "Export AC", 6, "Conserve", 7, "Off-Grid", 8, "Battery Standby", 9,
-            "Buy Power", 10, "Sell Power", 11, "Charge Battery", 12, "Discharge Battery", 255, "Stopped");
+    public static final Map<Integer, String> EMS_MODES = map(1, "Auto (Self-Use)", 2, "Charge PV", 3, "Discharge PV", 4,
+            "Import AC", 5, "Export AC", 6, "Conserve", 7, "Off-Grid", 8, "Battery Standby", 9, "Buy Power", 10,
+            "Sell Power", 11, "Charge Battery", 12, "Discharge Battery", 255, "Stopped");
 
     /** Register 47000, OperationMode of goodwe/inverter.py (without the emulated eco charge/discharge modes). */
     public static final Map<Integer, String> OPERATION_MODES = map(0, "General", 1, "Off-Grid", 2, "Backup", 3, "Eco",

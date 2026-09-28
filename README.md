@@ -409,8 +409,12 @@ mvn clean install
 
 The jar is written to `target/` with a build timestamp in its name. `thing-types.xml` and the German translation are
 generated from the Java register map: after changing `GoodWeRegister`, `GoodWeDerivedChannel`, `GoodWeChannelGroup`
-or `GoodWeChannelType`, run `ThingTypesGenerator` (in `src/test`) from the project root. A unit test fails while the
-generated files are out of date.
+or `GoodWeChannelType`, run `ThingTypesGenerator` (in `src/test`) from the project root and then
+`mvn spotless:apply`. A unit test fails while the generated files are out of date.
+
+`mvn verify` also runs the checks openHAB applies to its official add-ons: Spotless for the code style (`mvn
+spotless:apply` fixes it) and the static code analysis (Checkstyle, PMD, SpotBugs), whose report ends up in
+`target/code-analysis/report.html`. `sat/` holds the rule parameters and general suppressions of openhab-addons.
 
 ## License
 

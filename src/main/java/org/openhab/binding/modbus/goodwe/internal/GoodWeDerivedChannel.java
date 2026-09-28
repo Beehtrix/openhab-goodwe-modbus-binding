@@ -37,8 +37,8 @@ import org.openhab.core.types.UnDefType;
 public enum GoodWeDerivedChannel {
 
     /** ppv1 + ppv2 + ppv3 + ppv4 + pbattery - active power ("house_consumption"). */
-    HOUSE_CONSUMPTION(GoodWeChannelGroup.OVERVIEW, "house-consumption", GoodWeChannelType.POWER,
-            "House Consumption", "Hausverbrauch", values -> {
+    HOUSE_CONSUMPTION(GoodWeChannelGroup.OVERVIEW, "house-consumption", GoodWeChannelType.POWER, "House Consumption",
+            "Hausverbrauch", values -> {
                 Long battery = value(values, BATTERY_POWER);
                 Long active = value(values, ACTIVE_POWER);
                 if (battery == null || active == null) {

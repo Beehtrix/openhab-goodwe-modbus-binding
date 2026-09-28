@@ -163,8 +163,7 @@ class GoodWeRegisterTest {
     void inverterTime() {
         // 2026-09-24 13:45:07
         State state = decode(GoodWeRegister.INVERTER_TIME, 0x1A09, 0x180D, 0x2D07);
-        assertEquals(new DateTimeType(LocalDateTime.of(2026, 9, 24, 13, 45, 7).atZone(ZoneId.systemDefault())),
-                state);
+        assertEquals(new DateTimeType(LocalDateTime.of(2026, 9, 24, 13, 45, 7).atZone(ZoneId.systemDefault())), state);
         assertEquals(UnDefType.UNDEF, decode(GoodWeRegister.INVERTER_TIME, 0, 0, 0));
     }
 

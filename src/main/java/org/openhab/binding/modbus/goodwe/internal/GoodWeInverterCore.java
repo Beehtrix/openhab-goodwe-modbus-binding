@@ -253,8 +253,7 @@ public class GoodWeInverterCore {
             }
             published = true;
             if (pending > 0) {
-                logger.debug("GoodWe {}: {} register blocks did not answer within the cycle deadline", name,
-                        pending);
+                logger.debug("GoodWe {}: {} register blocks did not answer within the cycle deadline", name, pending);
             }
             publish(new EnumMap<>(results), new EnumMap<>(failures), true);
         }
@@ -285,8 +284,7 @@ public class GoodWeInverterCore {
             List<GoodWePollBlock> blocks = new ArrayList<>();
             for (boolean proven : new boolean[] { true, false }) {
                 for (GoodWePollBlock block : GoodWePollBlock.values()) {
-                    if (block.isProven() == proven && isActive(block, now)
-                            && (readSettings || !block.isSettings())) {
+                    if (block.isProven() == proven && isActive(block, now) && (readSettings || !block.isSettings())) {
                         blocks.add(block);
                     }
                 }
@@ -303,6 +301,7 @@ public class GoodWeInverterCore {
             logger.debug("GoodWe {}: cannot poll: {}", name, e.getMessage(), e);
         }
     }
+
     private boolean isActive(GoodWePollBlock block, long now) {
         GoodWeModel detected = model;
         if (detected != null && !detected.has(block.getFeature())) {
@@ -436,6 +435,7 @@ public class GoodWeInverterCore {
         }
         setUndef(block);
     }
+
     private void setUndef(GoodWePollBlock block) {
         for (GoodWeRegister register : GoodWeRegister.values()) {
             if (block.contains(register)) {
@@ -505,8 +505,9 @@ public class GoodWeInverterCore {
         }
         logger.info("GoodWe {}: setting EMS mode {} with power {} W", name, mode, power);
         transport.write(GoodWeRegister.EMS_MODE.getAddress(), new int[] { mode, power },
-                () -> pollBlock(GoodWePollBlock.BATTERY_CONTROL), cause -> logger
-                        .warn("GoodWe {}: setting EMS mode {} / {} W failed: {}", name, mode, power, cause.getMessage()));
+                () -> pollBlock(GoodWePollBlock.BATTERY_CONTROL),
+                cause -> logger.warn("GoodWe {}: setting EMS mode {} / {} W failed: {}", name, mode, power,
+                        cause.getMessage()));
         return null;
     }
 
@@ -560,9 +561,9 @@ public class GoodWeInverterCore {
         int[] step = steps.get(index);
         int[] registers = new int[step.length - 1];
         System.arraycopy(step, 1, registers, 0, registers.length);
-        transport.write(step[0], registers, () -> writeSteps(steps, index + 1, done), cause -> logger.warn(
-                "GoodWe {}: writing register {} failed, operation mode change aborted: {}", name, step[0],
-                cause.getMessage()));
+        transport.write(step[0], registers, () -> writeSteps(steps, index + 1, done),
+                cause -> logger.warn("GoodWe {}: writing register {} failed, operation mode change aborted: {}", name,
+                        step[0], cause.getMessage()));
     }
 
     private void writeChecked(GoodWeRegister register, BigDecimal value, Runnable done) {

@@ -27,8 +27,8 @@ public class GoodWeRejectedException extends Exception {
     private final int exceptionCode;
 
     public GoodWeRejectedException(int exceptionCode) {
-        super("Request rejected by inverter, Modbus exception code " + exceptionCode + " ("
-                + describe(exceptionCode) + ")");
+        super("Request rejected by inverter, Modbus exception code " + exceptionCode + " (" + describe(exceptionCode)
+                + ")");
         this.exceptionCode = exceptionCode;
     }
 

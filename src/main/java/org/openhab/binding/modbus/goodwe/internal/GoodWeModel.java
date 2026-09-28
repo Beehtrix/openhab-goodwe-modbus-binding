@@ -81,7 +81,8 @@ public final class GoodWeModel {
      */
     public static GoodWeModel parse(byte[] bytes) {
         if (bytes.length < REGISTER_COUNT * 2) {
-            throw new IllegalArgumentException("Device info needs " + REGISTER_COUNT * 2 + " bytes, got " + bytes.length);
+            throw new IllegalArgumentException(
+                    "Device info needs " + REGISTER_COUNT * 2 + " bytes, got " + bytes.length);
         }
         return new GoodWeModel(u16(bytes, 0), u16(bytes, 2), u16(bytes, 4), ascii(bytes, 6, 16), ascii(bytes, 22, 10),
                 u16(bytes, 32), u16(bytes, 34), u16(bytes, 38), ascii(bytes, 42, 12), ascii(bytes, 54, 12));

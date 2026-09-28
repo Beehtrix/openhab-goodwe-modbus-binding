@@ -34,9 +34,15 @@ class ThingTypesGeneratorTest {
 
     @Test
     void thingTypesAreUpToDate() throws IOException {
-        assertEquals(ThingTypesGenerator.thingTypes(),
-                Files.readString(ThingTypesGenerator.THING_TYPES, StandardCharsets.UTF_8).replace("\r\n", "\n"),
-                "thing-types.xml is out of date, run ThingTypesGenerator");
+        // Compared by content: Spotless re-indents the generated file with tabs and wraps long descriptions.
+        assertEquals(normalizeXml(ThingTypesGenerator.thingTypes()),
+                normalizeXml(Files.readString(ThingTypesGenerator.THING_TYPES, StandardCharsets.UTF_8)),
+                "thing-types.xml is out of date, run ThingTypesGenerator and then mvn spotless:apply");
+    }
+
+    /** The XML without layout: whitespace between tags removed, any other run collapsed to one space. */
+    private static String normalizeXml(String xml) {
+        return xml.replaceAll(">\\s+<", "><").replaceAll("\\s+", " ").trim();
     }
 
     @Test

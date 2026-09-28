@@ -268,9 +268,8 @@ class GoodWeInverterCoreTest {
         GoodWeInverterCore core = start(false, false, 30);
         await(() -> recorder.status == ThingStatus.ONLINE);
         for (int i = 0; i < GoodWeInverterCore.SILENT_BLOCK_LIMIT; i++) {
-            core.publish(Map.of(GoodWePollBlock.BATTERY, new byte[24]),
-                    Map.of(GoodWePollBlock.METER_TOTALS, new java.io.IOException("timeout"), GoodWePollBlock.METER,
-                            new java.io.IOException("timeout")),
+            core.publish(Map.of(GoodWePollBlock.BATTERY, new byte[24]), Map.of(GoodWePollBlock.METER_TOTALS,
+                    new java.io.IOException("timeout"), GoodWePollBlock.METER, new java.io.IOException("timeout")),
                     true);
         }
         assertEquals(UnDefType.UNDEF, recorder.states.get("meter#reactive-power"));
@@ -376,8 +375,8 @@ class GoodWeInverterCoreTest {
         assertNull(core.setOperationMode(1));
         await(() -> inverter.writes.size() == 5);
         assertEquals(List.of("47000:1", "47511:7,0", "45252:1", "45248:4", "47533:1"),
-                inverter.writes.stream().map(w -> w[0] + ":" + Arrays.stream(w, 1, w.length)
-                        .mapToObj(String::valueOf).reduce((a, b) -> a + "," + b).orElse("")).toList());
+                inverter.writes.stream().map(w -> w[0] + ":" + Arrays.stream(w, 1, w.length).mapToObj(String::valueOf)
+                        .reduce((a, b) -> a + "," + b).orElse("")).toList());
 
         // Self-Use exists only on platform 745
         assertNotNull(core.setOperationMode(5));
