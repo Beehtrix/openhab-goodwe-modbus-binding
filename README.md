@@ -407,7 +407,7 @@ marked *advanced* and only shown in the UI with "Show advanced".
 mvn clean install
 ```
 
-The jar is written to `target/` with a build timestamp in its name. `thing-types.xml` and the German translation are
+The jar is written to `target/`, named `<artifactId>-<version>.jar`. `thing-types.xml` and the German translation are
 generated from the Java register map: after changing `GoodWeRegister`, `GoodWeDerivedChannel`, `GoodWeChannelGroup`
 or `GoodWeChannelType`, run `ThingTypesGenerator` (in `src/test`) from the project root and then
 `mvn spotless:apply`. A unit test fails while the generated files are out of date.
