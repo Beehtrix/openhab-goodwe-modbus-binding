@@ -4,12 +4,12 @@
          xsi:schemaLocation="http://maven.apache.org/POM/4.0.0 http://maven.apache.org/xsd/maven-4.0.0.xsd">
   <modelVersion>4.0.0</modelVersion>
 
-  <groupId>org.openhab.binding</groupId>
-  <artifactId>org.openhab.binding.modbus.goodwe</artifactId>
+  <groupId>io.github.larsenlocke</groupId>
+  <artifactId>io.github.larsenlocke.binding.modbus.goodwe</artifactId>
   <version>5.2.1</version>
   <packaging>jar</packaging>
 
-  <name>openHAB Add-ons :: Bundles :: Modbus GoodWe Binding</name>
+  <name>Modbus GoodWe Binding</name>
   <description>
     openHAB Modbus sub-binding for GoodWe ET/EH/BT/BH series hybrid inverters. Uses the existing Modbus
     TCP/serial bridge of the openHAB Modbus binding. Register map follows the goodwe Python library by

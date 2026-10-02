@@ -23,8 +23,8 @@ integration. Register types were cross-checked with GoodWe's Modbus protocol map
 
 1. Install the **Modbus binding** in openHAB (Add-ons → Bindings → Modbus). This add-on plugs into it and is listed
    under it, for both thing types.
-2. Copy `org.openhab.binding.modbus.goodwe-*.jar` into the `addons/` folder of openHAB. When updating, delete the
-   older `org.openhab.binding.modbus.goodwe*.jar` first, otherwise both versions load.
+2. Copy `io.github.larsenlocke.binding.modbus.goodwe-*.jar` into the `addons/` folder of openHAB. When updating, delete the
+   older `io.github.larsenlocke.binding.modbus.goodwe*.jar` first, otherwise both versions load.
 
 ## Safety
 
