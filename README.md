@@ -420,3 +420,7 @@ spotless:apply` fixes it) and the static code analysis (Checkstyle, PMD, SpotBug
 
 EPL-2.0, see [LICENSE](LICENSE). Third-party notices, including the MIT license of the goodwe library, are in
 [NOTICE](NOTICE).
+
+This is an independent add-on, not part of the official openHAB distribution, and not affiliated with, authorized or endorsed by GoodWe; "GoodWe" is a name of its respective owner.
+
+Most of the code, the tests and the documentation were written with the help of an AI coding assistant (Claude by Anthropic). The maintainer reviews the changes and tests every release on real hardware before publishing it.
