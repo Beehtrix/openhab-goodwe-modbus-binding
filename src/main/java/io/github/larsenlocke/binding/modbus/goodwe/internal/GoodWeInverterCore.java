@@ -145,13 +145,13 @@ public class GoodWeInverterCore {
                         name, detected);
                 startPolling();
             } else {
-                listener.updateStatus(ThingStatus.OFFLINE, ThingStatusDetail.CONFIGURATION_ERROR, "Model "
-                        + detected.getModelName() + " (S/N " + detected.getSerialNumber()
-                        + ") is not a GoodWe ET/EH/BT/BH inverter supported by this binding. Set allowUnknownModel to read it anyway.");
+                listener.updateStatus(ThingStatus.OFFLINE, ThingStatusDetail.CONFIGURATION_ERROR,
+                        GoodWeConfigValidator.text("offline.conf-error.unsupported-model", detected.getModelName(),
+                                detected.getSerialNumber()));
             }
         }, cause -> {
             listener.updateStatus(ThingStatus.OFFLINE, ThingStatusDetail.COMMUNICATION_ERROR,
-                    "Cannot read device information: " + cause.getMessage());
+                    GoodWeConfigValidator.text("offline.comm-error.device-info", cause.getMessage()));
             // Try again later; the inverter may be off at night or the connection not up yet
             if (!disposed) {
                 scheduler.schedule(this::identify, config.pollInterval, TimeUnit.MILLISECONDS);
@@ -361,7 +361,7 @@ public class GoodWeInverterCore {
             listener.updateStatus(ThingStatus.ONLINE, ThingStatusDetail.NONE, null);
         } else if (communicationError != null && !reachable) {
             listener.updateStatus(ThingStatus.OFFLINE, ThingStatusDetail.COMMUNICATION_ERROR,
-                    "Failed to read from inverter: " + communicationError.getMessage());
+                    GoodWeConfigValidator.text("offline.comm-error.read-failed", communicationError.getMessage()));
         }
 
         GoodWeModel detected = model;

@@ -25,35 +25,47 @@ final class GoodWeConfigValidator {
     private GoodWeConfigValidator() {
     }
 
-    /** @return {@code null} if valid, otherwise the error message */
+    /**
+     * Builds a translatable thing status description: {@code @text/<key> ["arg", ...]}. Quotes inside an argument
+     * would end it early, so they are replaced.
+     */
+    static String text(String key, Object... args) {
+        StringBuilder text = new StringBuilder("@text/").append(key);
+        for (int i = 0; i < args.length; i++) {
+            text.append(i == 0 ? " [\"" : ", \"").append(String.valueOf(args[i]).replace("\"", "'")).append('"');
+        }
+        return args.length == 0 ? text.toString() : text.append(']').toString();
+    }
+
+    /** @return {@code null} if valid, otherwise the error message as a translatable status description */
     static @Nullable String validate(GoodWeInverterConfiguration config, boolean udp) {
         if (config.pollInterval < 1000) {
-            return "Poll interval must be at least 1000 ms: " + config.pollInterval;
+            return text("offline.conf-error.poll-interval", config.pollInterval);
         }
         if (config.settingsPollInterval < 10) {
-            return "Settings poll interval must be at least 10 s: " + config.settingsPollInterval;
+            return text("offline.conf-error.settings-poll-interval", config.settingsPollInterval);
         }
         if (config.lastSeenInterval < 0) {
-            return "Last seen interval must not be negative: " + config.lastSeenInterval;
+            return text("offline.conf-error.last-seen-interval", config.lastSeenInterval);
         }
         if (config.maxTries < 1) {
-            return "Maximum tries must be at least 1: " + config.maxTries;
+            return text("offline.conf-error.max-tries", config.maxTries);
         }
         if (udp) {
             if (config.hostname.isBlank()) {
-                return "Hostname or IP address of the inverter is required";
+                return text("offline.conf-error.missing-hostname");
             }
             if (config.port < 1 || config.port > 65535) {
-                return "Invalid port: " + config.port;
+                return text("offline.conf-error.port", config.port);
             }
             if (config.unitId < 0 || config.unitId > 255) {
-                return "Invalid unit id: " + config.unitId;
+                return text("offline.conf-error.unit-id", config.unitId);
             }
             if (config.timeout < 100) {
-                return "Timeout must be at least 100 ms: " + config.timeout;
+                return text("offline.conf-error.timeout", config.timeout);
             }
             if (config.retries < 0 || config.retries > 10) {
-                return "Retries must be between 0 and 10: " + config.retries;
+                return text("offline.conf-error.retries", config.retries);
             }
         }
         return null;

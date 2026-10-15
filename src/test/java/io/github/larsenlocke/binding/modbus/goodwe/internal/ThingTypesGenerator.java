@@ -28,7 +28,9 @@ import org.eclipse.jdt.annotation.Nullable;
  * Generates thing-types.xml and the German translation from {@link GoodWeRegister}, {@link GoodWeDerivedChannel},
  * {@link GoodWeChannelGroup} and {@link GoodWeChannelType}, so the XML can never drift from the Java register map.
  * <p>
- * After changing one of these enums, run {@link #main} (working directory = project root) and commit the result.
+ * After changing one of these enums, run {@link #main} (working directory = project root), then regenerate the English
+ * goodwe.properties with {@code mvn org.openhab.core.tools:i18n-maven-plugin:5.2.1:generate-default-translations}
+ * (it writes modbus.properties - move its content over goodwe.properties) and commit the result.
  * {@code ThingTypesGeneratorTest} fails while the committed files are out of date.
  *
  * @author Larsen-Locke - Initial contribution
@@ -61,6 +63,89 @@ public class ThingTypesGenerator {
                     "Erlaubt das Schreiben von Einstellungen in den Wechselrichter (Kanäle der Gruppe Steuerung und Kompatibilität, Regel-Aktionen). Standardmäßig aus." }), //
             Map.entry("allowUnknownModel", new String[] { "Unbekanntes Modell zulassen",
                     "Liest auch einen Wechselrichter, der nicht als GoodWe ET/EH/BT/BH erkannt wird. In ein solches Gerät wird nie geschrieben." }));
+
+    /** German label and description (or null) of each channel type, keyed by channel type id. */
+    private static final Map<String, String[]> CHANNEL_TYPE_DE = Map.ofEntries( //
+            Map.entry("goodwe-raw", new String[] { "Rohwert", "Registerwert ohne Skalierung und Einheit." }), //
+            Map.entry("goodwe-raw-writable", new String[] { "Rohwert", "Registerwert ohne Skalierung und Einheit." }), //
+            Map.entry("goodwe-power", new String[] { "Leistung", null }), //
+            Map.entry("goodwe-power-advanced", new String[] { "Leistung", null }), //
+            Map.entry("goodwe-power-writable", new String[] { "Leistung", null }), //
+            Map.entry("goodwe-reactive-power", new String[] { "Blindleistung", null }), //
+            Map.entry("goodwe-apparent-power", new String[] { "Scheinleistung", null }), //
+            Map.entry("goodwe-voltage", new String[] { "Spannung", null }), //
+            Map.entry("goodwe-cell-voltage", new String[] { "Zellspannung", null }), //
+            Map.entry("goodwe-current", new String[] { "Strom", null }), //
+            Map.entry("goodwe-frequency", new String[] { "Frequenz", null }), //
+            Map.entry("goodwe-temperature", new String[] { "Temperatur", null }), //
+            Map.entry("goodwe-temperature-advanced", new String[] { "Temperatur", null }), //
+            Map.entry("goodwe-energy", new String[] { "Energie", null }), //
+            Map.entry("goodwe-energy-advanced", new String[] { "Energie", null }), //
+            Map.entry("goodwe-duration", new String[] { "Dauer", null }), //
+            Map.entry("goodwe-percent", new String[] { "Prozent", null }), //
+            Map.entry("goodwe-percent-advanced", new String[] { "Prozent", null }), //
+            Map.entry("goodwe-percent-writable", new String[] { "Prozent", null }), //
+            Map.entry("goodwe-power-factor", new String[] { "Leistungsfaktor", null }), //
+            Map.entry("goodwe-number", new String[] { "Code", null }), //
+            Map.entry("goodwe-timestamp",
+                    new String[] { "Wechselrichterzeit", "Uhrzeit des Wechselrichters zum Zeitpunkt der Abfrage." }), //
+            Map.entry("goodwe-last-seen",
+                    new String[] { "Zuletzt gesehen",
+                            "Zeitpunkt der letzten erfolgreichen Abfrage des Wechselrichters." }), //
+            Map.entry("goodwe-text", new String[] { "Statustext", null }), //
+            Map.entry("goodwe-text-advanced", new String[] { "Statustext", null }), //
+            Map.entry("goodwe-work-mode", new String[] { "Arbeitsmodus", null }), //
+            Map.entry("goodwe-battery-mode", new String[] { "Batteriemodus", null }), //
+            Map.entry("goodwe-grid-mode", new String[] { "Netzmodus", null }), //
+            Map.entry("goodwe-grid-direction",
+                    new String[] { "Netzrichtung",
+                            "Ob Leistung ins Netz eingespeist oder aus dem Netz bezogen wird." }), //
+            Map.entry("goodwe-load-mode", new String[] { "Lastmodus", null }), //
+            Map.entry("goodwe-meter-status", new String[] { "Zählerkommunikation", null }), //
+            Map.entry("goodwe-ems-mode", new String[] { "EMS-Modus",
+                    "Energiemanagement-Modus (Tabelle 8-16 des GoodWe-Protokolls). Die meisten Modi verwenden den EMS-Leistungssollwert als Grenze oder Ziel." }), //
+            Map.entry("goodwe-operation-mode", new String[] { "Betriebsmodus",
+                    "Betriebsmodus des Wechselrichters, wie die Betriebsmodus-Auswahl in der SolarGo-App. Ein Moduswechsel setzt auch den EMS-Modus auf Auto zurück." }));
+
+    /** German state options, keyed by channel type id and option value. */
+    private static final Map<String, Map<Integer, String>> OPTIONS_DE = Map.of( //
+            "goodwe-work-mode",
+            Map.of(0, "Warten", 1, "Normal (Netzbetrieb)", 2, "Normal (Inselbetrieb)", 3, "Fehler", 4,
+                    "Flash / Firmware-Update", 5, "Prüfung"), //
+            "goodwe-battery-mode",
+            Map.of(0, "Keine Batterie", 1, "Bereitschaft", 2, "Entladen", 3, "Laden", 4, "Wartet auf Laden", 5,
+                    "Wartet auf Entladen"), //
+            "goodwe-grid-mode", Map.of(0, "Nicht verbunden", 1, "Verbunden", 2, "Fehler"), //
+            "goodwe-grid-direction", Map.of(0, "Ruhe", 1, "Einspeisung", 2, "Bezug"), //
+            "goodwe-load-mode", Map.of(0, "Getrennt", 1, "Verbunden"), //
+            "goodwe-meter-status", Map.of(0, "Nicht OK", 1, "OK"), //
+            "goodwe-ems-mode",
+            Map.ofEntries(Map.entry(1, "Auto (Eigenverbrauch)"), Map.entry(2, "PV laden"), Map.entry(3, "PV entladen"),
+                    Map.entry(4, "AC importieren"), Map.entry(5, "AC exportieren"), Map.entry(6, "Sparen"),
+                    Map.entry(7, "Inselbetrieb"), Map.entry(8, "Batterie Bereitschaft"),
+                    Map.entry(9, "Leistung kaufen"), Map.entry(10, "Leistung verkaufen"),
+                    Map.entry(11, "Batterie laden"), Map.entry(12, "Batterie entladen"), Map.entry(255, "Gestoppt")), //
+            "goodwe-operation-mode", Map.of(0, "Allgemein", 1, "Inselbetrieb", 2, "Notstrom", 3, "Eco", 4,
+                    "Lastspitzenkappung", 5, "Eigenverbrauch"));
+
+    /** German thing status descriptions (the English ones are in goodwe.properties). */
+    private static final Map<String, String> STATUS_DE = Map.ofEntries( //
+            Map.entry("offline.conf-error.poll-interval", "Das Abfrageintervall muss mindestens 1000 ms betragen: {0}"), //
+            Map.entry("offline.conf-error.settings-poll-interval",
+                    "Das Abfrageintervall der Einstellungen muss mindestens 10 s betragen: {0}"), //
+            Map.entry("offline.conf-error.last-seen-interval",
+                    "Das Intervall Zuletzt gesehen darf nicht negativ sein: {0}"), //
+            Map.entry("offline.conf-error.max-tries", "Die maximalen Versuche müssen mindestens 1 sein: {0}"), //
+            Map.entry("offline.conf-error.missing-hostname",
+                    "Hostname oder IP-Adresse des Wechselrichters ist erforderlich"), //
+            Map.entry("offline.conf-error.port", "Ungültiger Port: {0}"), //
+            Map.entry("offline.conf-error.unit-id", "Ungültige Unit-ID: {0}"), //
+            Map.entry("offline.conf-error.timeout", "Der Timeout muss mindestens 100 ms betragen: {0}"), //
+            Map.entry("offline.conf-error.retries", "Die Wiederholungen müssen zwischen 0 und 10 liegen: {0}"), //
+            Map.entry("offline.conf-error.unsupported-model",
+                    "Modell {0} (S/N {1}) ist kein von diesem Binding unterstützter GoodWe-ET/EH/BT/BH-Wechselrichter. Mit allowUnknownModel wird es trotzdem gelesen."), //
+            Map.entry("offline.comm-error.device-info", "Geräteinformationen können nicht gelesen werden: {0}"), //
+            Map.entry("offline.comm-error.read-failed", "Lesen vom Wechselrichter fehlgeschlagen: {0}"));
 
     public static void main(String[] args) throws IOException {
         Files.writeString(THING_TYPES, thingTypes(), StandardCharsets.UTF_8);
@@ -126,6 +211,17 @@ public class ThingTypesGenerator {
             }
         }
         return result;
+    }
+
+    private static @Nullable String descriptionDe(GoodWeRegister register) {
+        if (register.getGroup() != GoodWeChannelGroup.COMPAT) {
+            return null;
+        }
+        String type = register.getType().getConfigValue();
+        var writeType = register.getWriteType();
+        return "Rohwert von Register " + register.getAddress() + " (" + type
+                + (writeType != null ? ", geschrieben als " + writeType.getConfigValue() : "")
+                + "), wie ein Modbus-Data-Thing.";
     }
 
     private static @Nullable String description(GoodWeRegister register) {
@@ -286,16 +382,60 @@ public class ThingTypesGenerator {
         for (String parameter : udpParameters) {
             configEntry(p, "goodwe-inverter-udp", parameter);
         }
+        p.append("thing-type.config.modbus.goodwe-inverter.group.safety.label = Sicherheit\n");
+        p.append("thing-type.config.modbus.goodwe-inverter-udp.group.safety.label = Sicherheit\n");
 
         p.append("\n# channel group types\n\n");
         for (GoodWeChannelGroup group : GoodWeChannelGroup.values()) {
             p.append("channel-group-type.modbus.").append(group.getTypeId()).append(".label = ")
                     .append(group.getLabelDe()).append("\n");
+            if (group == GoodWeChannelGroup.COMPAT) {
+                p.append("channel-group-type.modbus.").append(group.getTypeId()).append(".description = ").append(
+                        "Rohe Registerwerte genau wie bei Modbus-Data-Things, für Items aus einer Poller/Data-Thing-Konfiguration.\n");
+            }
             for (Channel channel : channels(group)) {
                 p.append("channel-group-type.modbus.").append(group.getTypeId()).append(".channel.")
                         .append(channel.id()).append(".label = ").append(channel.labelDe()).append("\n");
             }
+            for (GoodWeRegister register : GoodWeRegister.values()) {
+                String description = register.getGroup() == group ? descriptionDe(register) : null;
+                if (description != null) {
+                    p.append("channel-group-type.modbus.").append(group.getTypeId()).append(".channel.")
+                            .append(register.getChannel()).append(".description = ").append(description).append("\n");
+                }
+            }
         }
+
+        p.append("\n# channel types\n\n");
+        for (GoodWeChannelType type : usedChannelTypes()) {
+            String[] texts = CHANNEL_TYPE_DE.get(type.getId());
+            if (texts == null) {
+                throw new IllegalStateException("No German text for channel type " + type.getId());
+            }
+            p.append("channel-type.modbus.").append(type.getId()).append(".label = ").append(texts[0]).append("\n");
+            if (type.getDescription() != null) {
+                if (texts[1] == null) {
+                    throw new IllegalStateException("No German description for channel type " + type.getId());
+                }
+                p.append("channel-type.modbus.").append(type.getId()).append(".description = ").append(texts[1])
+                        .append("\n");
+            }
+            if (!type.getOptions().isEmpty()) {
+                Map<Integer, String> options = OPTIONS_DE.get(type.getId());
+                for (Integer value : type.getOptions().keySet()) {
+                    String option = options == null ? null : options.get(value);
+                    if (option == null) {
+                        throw new IllegalStateException("No German text for option " + value + " of " + type.getId());
+                    }
+                    p.append("channel-type.modbus.").append(type.getId()).append(".state.option.").append(value)
+                            .append(" = ").append(option).append("\n");
+                }
+            }
+        }
+
+        p.append("\n# thing status descriptions\n\n");
+        STATUS_DE.entrySet().stream().sorted(Map.Entry.comparingByKey())
+                .forEach(entry -> p.append(entry.getKey()).append(" = ").append(entry.getValue()).append("\n"));
         return p.toString();
     }
 
