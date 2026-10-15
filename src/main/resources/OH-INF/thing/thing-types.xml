@@ -11,7 +11,7 @@
 			<bridge-type-ref id="serial"/>
 		</supported-bridge-type-refs>
 
-		<label>GoodWe ET/EH/BT/BH Inverter (Modbus)</label>
+		<label>GoodWe Inverter (Modbus)</label>
 		<description>GoodWe ET family hybrid inverter connected through a Modbus TCP or serial bridge of the Modbus binding.</description>
 		<category>Inverter</category>
 		<semantic-equipment-tag>Inverter</semantic-equipment-tag>
@@ -33,7 +33,7 @@
 	</thing-type>
 
 	<thing-type id="goodwe-et-inverter-udp">
-		<label>GoodWe ET/EH/BT/BH Inverter (UDP)</label>
+		<label>GoodWe Inverter (UDP)</label>
 		<description>GoodWe ET family hybrid inverter connected through the GoodWe UDP protocol (port 8899 of the WiFi/LAN
 			dongle). No Modbus bridge needed.</description>
 		<category>Inverter</category>

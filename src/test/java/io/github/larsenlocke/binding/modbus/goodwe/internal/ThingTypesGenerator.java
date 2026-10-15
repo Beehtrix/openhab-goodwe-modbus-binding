@@ -29,8 +29,10 @@ import org.eclipse.jdt.annotation.Nullable;
  * {@link GoodWeChannelGroup} and {@link GoodWeChannelType}, so the XML can never drift from the Java register map.
  * <p>
  * After changing one of these enums, run {@link #main} (working directory = project root), then regenerate the English
- * goodwe.properties with {@code mvn org.openhab.core.tools:i18n-maven-plugin:5.2.1:generate-default-translations}
- * (it writes modbus.properties - move its content over goodwe.properties) and commit the result.
+ * goodwe.properties: copy it to modbus.properties (the plugin only merges a file named after the binding id, and would
+ * drop the status texts otherwise), run
+ * {@code mvn org.openhab.core.tools:i18n-maven-plugin:5.2.1:generate-default-translations}, move modbus.properties
+ * back over goodwe.properties with LF line endings, and commit the result.
  * {@code ThingTypesGeneratorTest} fails while the committed files are out of date.
  *
  * @author Larsen-Locke - Initial contribution
@@ -41,8 +43,8 @@ public class ThingTypesGenerator {
     static final Path THING_TYPES = Path.of("src/main/resources/OH-INF/thing/thing-types.xml");
     static final Path I18N_DE = Path.of("src/main/resources/OH-INF/i18n/goodwe_de.properties");
 
-    private static final String THING_LABEL = "GoodWe ET/EH/BT/BH Inverter";
-    private static final String THING_LABEL_DE = "GoodWe ET/EH/BT/BH Wechselrichter";
+    private static final String THING_LABEL = "GoodWe Inverter";
+    private static final String THING_LABEL_DE = "GoodWe-Wechselrichter";
 
     /** German labels and descriptions of the configuration parameters (config.xml is written by hand). */
     private static final Map<String, String[]> CONFIG_DE = Map.ofEntries( //

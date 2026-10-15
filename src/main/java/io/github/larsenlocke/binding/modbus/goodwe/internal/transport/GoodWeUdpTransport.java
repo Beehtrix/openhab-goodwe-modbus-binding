@@ -57,7 +57,7 @@ public class GoodWeUdpTransport implements GoodWeTransport {
         this.unitId = unitId;
         this.timeoutMillis = timeoutMillis;
         this.retries = retries;
-        this.executor = Executors.newSingleThreadExecutor(new NamedThreadFactory("goodwe-udp-" + host));
+        this.executor = Executors.newSingleThreadExecutor(new NamedThreadFactory("binding-modbus-goodwe-udp-" + host));
     }
 
     @Override

@@ -1,85 +1,53 @@
-# GoodWe ET Binding for openHAB
+# GoodWe ET Binding
 
-openHAB binding for GoodWe hybrid inverters of the **ET family**: ET, EH, BT and BH series (GoodWe platforms 205,
-745 and 753, e.g. GW5K-ET … GW30K-ET, GW5000-EH, GW8K-BT). It reads PV, grid, backup, smart meter, battery and energy
-values and can control the energy management (EMS mode, export limit, operation mode).
+This binding connects GoodWe hybrid inverters of the **ET family** to openHAB: the ET, EH, BT and BH series (GoodWe platforms 205, 745 and 753, e.g. GW5K-ET … GW30K-ET, GW5000-EH, GW8K-BT).
+It reads PV, grid, backup, smart meter, battery and energy values and can control the energy management (EMS mode, export limit, operation mode).
+It talks to the inverter in the local network and needs no GoodWe cloud account.
 
-Two ways to connect, selectable per thing:
+The register map, model detection, value tables, UDP protocol and control sequences are ports of the [goodwe Python library](https://github.com/marcelblijleven/goodwe), which also powers the Home Assistant GoodWe integration.
+Register types were cross-checked with GoodWe's Modbus protocol map (ARM745, 2022-12-31).
+
+> **Status:** Reading over Modbus TCP runs on a GW15K-ET (platform 745, ARM firmware 8) with a BYD Battery-Box Premium HVM.
+> Not yet tested: the UDP connection, writing to the inverter, other models.
+> Start with `writeAccess = false` and check the values before enabling writes.
+> Feedback welcome.
+
+## Supported Things
 
 | Thing type | Connection | Needs |
-|---|---|---|
+|------------|------------|-------|
 | `goodwe-et-inverter` | Modbus TCP (port 502) or Modbus RTU, through a bridge of the openHAB **Modbus binding** | Modbus binding, `modbus:tcp` or `modbus:serial` bridge |
 | `goodwe-et-inverter-udp` | GoodWe's own UDP protocol (port 8899 of the WiFi/LAN dongle), like Home Assistant uses | only the IP address |
 
-The register map, model detection, value tables, UDP protocol and control sequences are ports of the
-[goodwe Python library](https://github.com/marcelblijleven/goodwe), which also powers the Home Assistant GoodWe
-integration. Register types were cross-checked with GoodWe's Modbus protocol map (ARM745, 2022-12-31).
-
-> **Status: early version (5.2.1.2).** Reading over Modbus TCP runs on a GW15K-ET (platform 745, ARM firmware 8) with
-> a BYD Battery-Box Premium HVM. Not yet tested: the UDP connection, writing to the inverter, other models. Start
-> with `writeAccess = false` and check the values before enabling writes. Feedback welcome.
-
-## Installation
-
-1. Install the **Modbus binding** in openHAB (Add-ons → Bindings → Modbus). This add-on plugs into it and is listed
-   under it, for both thing types.
-2. Copy `io.github.larsenlocke.binding.modbus.goodwe-*.jar` into the `addons/` folder of openHAB. When updating, delete the
-   older `io.github.larsenlocke.binding.modbus.goodwe*.jar` first, otherwise both versions load.
-
-## Safety
-
-Reading registers cannot change anything on the inverter. Writing can, so the binding protects writes in three
-layers:
-
-1. **Model check.** At startup the binding reads the device information (registers 35000–35032) and checks the
-   serial number against the ET family model tags of the goodwe library (e.g. `ETU`, `ETT`, `EHU`, `BTU`). Other GoodWe
-   families (DT, ES, XS, …) use different register maps. An unrecognized model goes `OFFLINE` with a configuration
-   error. `allowUnknownModel = true` allows reading it anyway, but **such a device is never written to**.
-2. **Write access is off by default.** Nothing is written unless `writeAccess = true` is set on the thing.
-3. **Value checks.** Every value is checked before it is sent: EMS mode must be one of the known modes, powers must
-   be between 0 (or −rated power) and the rated power read from the inverter, percentages 0–100, and the value must
-   fit the register type. Rejected commands are logged as warnings and not sent.
-
-Every write is logged at INFO level.
-
-### Which models are covered?
-
-All ET family inverters share one register map; they differ in what they have, which the binding detects the same
-way the goodwe library does:
+All ET family inverters share one register map.
+They differ in what they have, which the binding detects the same way the goodwe library does:
 
 | Difference | Detection | Effect |
-|---|---|---|
+|------------|-----------|--------|
 | Single phase (EH, BH, …) | model tag in the serial number | L2/L3 channels stay `UNDEF` |
 | PV strings 3/4 | 4-MPPT models or ≥ 15 kW | PV3/PV4 channels stay `UNDEF` otherwise |
 | MPPT data, extended meter data | platform 745 or ≥ 15 kW | read only if available |
 | Second battery | 25 / 29.9 kW models | `battery2` group read only if available |
 | Firmware dependent registers | inverter refuses the range | block disabled for an hour, channels `UNDEF` |
 
-## Configuration
+## Installation
 
-### Modbus bridge (`goodwe-et-inverter`)
+1. Install the **Modbus binding** in openHAB (Add-ons → Bindings → Modbus).
+   This add-on plugs into it and is listed under it, for both thing types.
+2. Copy `io.github.larsenlocke.binding.modbus.goodwe-<version>.jar` into the `addons/` folder of openHAB.
+   When updating, delete the older `io.github.larsenlocke.binding.modbus.goodwe*.jar` first, otherwise both versions load.
 
-```java
-Bridge modbus:tcp:GoodWe "GoodWe Modbus TCP" [ host="192.168.1.108", port=502, id=247 ] {
-    Thing goodwe-et-inverter inverter "GoodWe Inverter" [ pollInterval=20000, writeAccess=true ]
-}
-```
+## Discovery
 
-The unit id of ET inverters is 247. With discovery enabled on the bridge, the inverter is also found automatically.
+- `goodwe-et-inverter`: with discovery enabled on a Modbus bridge, the inverter behind it is found automatically.
+- `goodwe-et-inverter-udp`: a scan in the Inbox finds GoodWe dongles in the local network with the broadcast the goodwe library uses (UDP port 48899).
 
-### UDP (`goodwe-et-inverter-udp`)
+## Thing Configuration
 
-```java
-Thing modbus:goodwe-et-inverter-udp:inverter "GoodWe Inverter" [ hostname="192.168.1.108", writeAccess=true ]
-```
-
-A scan in the Inbox finds GoodWe dongles in the local network with the broadcast the goodwe library uses
-(UDP port 48899).
-
-### Parameters
+The unit id of ET inverters is 247; set it on the Modbus bridge (`id`) or on the UDP thing (`unitId`).
 
 | Parameter | Default | Thing types | Description |
-|---|---|---|---|
+|-----------|---------|-------------|-------------|
 | `hostname` | – | UDP | IP address or hostname of the inverter |
 | `port` | 8899 | UDP | UDP port |
 | `unitId` | 247 | UDP | Modbus address of the inverter |
@@ -92,12 +60,27 @@ A scan in the Inbox finds GoodWe dongles in the local network with the broadcast
 | `writeAccess` | false | both | Allow writing to the inverter |
 | `allowUnknownModel` | false | both | Read an inverter not recognized as ET family (never written to) |
 
+## Safety
+
+Reading registers cannot change anything on the inverter.
+Writing can, so the binding protects writes in three layers:
+
+1. **Model check.** At startup the binding reads the device information (registers 35000–35032) and checks the serial number against the ET family model tags of the goodwe library (e.g. `ETU`, `ETT`, `EHU`, `BTU`).
+   Other GoodWe families (DT, ES, XS, …) use different register maps.
+   An unrecognized model goes `OFFLINE` with a configuration error.
+   `allowUnknownModel = true` allows reading it anyway, but **such a device is never written to**.
+2. **Write access is off by default.** Nothing is written unless `writeAccess = true` is set on the thing.
+3. **Value checks.** Every value is checked before it is sent: EMS mode must be one of the known modes, powers must be between 0 (or −rated power) and the rated power read from the inverter, percentages 0–100, and the value must fit the register type.
+   Rejected commands are logged as warnings and not sent.
+
+Every write is logged at INFO level.
+
 ## Polling
 
-Registers are read in blocks of up to 125 registers (a limit of the Modbus protocol). One poll cycle sends all blocks
-back to back, and the channels are only updated once every answer of the cycle has arrived, so all values, including
-calculated ones like the house consumption, come from the same cycle. Settings change rarely and are read every
-`settingsPollInterval` seconds.
+Registers are read in blocks of up to 125 registers (a limit of the Modbus protocol).
+One poll cycle sends all blocks back to back, and the channels are updated once the answers of the cycle have arrived, so all values, including calculated ones like the house consumption, come from the same cycle.
+A block the inverter does not answer holds a cycle back at most until its deadline (three quarters of the poll interval).
+Settings change rarely and are read every `settingsPollInterval` seconds.
 
 ## Migrating from Modbus `poller`/`data` things
 
@@ -394,6 +377,30 @@ marked *advanced* and only shown in the UI with "Show advanced".
 | `ems-mode` | 47511 uint16 | Number | Lademodus Batterie (writable) |
 | `ems-power-set` | 47512 uint16 | Number | batteryEMSPowerSet (writable) |
 
+## Full Example
+
+### `goodwe.things`
+
+```java
+Bridge modbus:tcp:GoodWe "GoodWe Modbus TCP" [ host="192.168.1.108", port=502, id=247 ] {
+    Thing goodwe-et-inverter inverter "GoodWe Inverter" [ pollInterval=20000, writeAccess=false ]
+}
+
+// or, without the Modbus bridge:
+Thing modbus:goodwe-et-inverter-udp:inverter "GoodWe Inverter" [ hostname="192.168.1.108", writeAccess=false ]
+```
+
+### `goodwe.items`
+
+```java
+Number:Power         GoodWe_PV_Power    "PV Power [%.0f W]"          { channel="modbus:goodwe-et-inverter:GoodWe:inverter:overview#pv-power" }
+Number:Power         GoodWe_House_Power "House Consumption [%.0f W]" { channel="modbus:goodwe-et-inverter:GoodWe:inverter:overview#house-consumption" }
+Number:Power         GoodWe_Grid_Power  "Grid Power [%.0f W]"        { channel="modbus:goodwe-et-inverter:GoodWe:inverter:meter#power" }
+Number:Dimensionless GoodWe_Battery_SOC "Battery [%.0f %%]"          { channel="modbus:goodwe-et-inverter:GoodWe:inverter:battery#soc" }
+Number               GoodWe_EMS_Mode    "EMS Mode"                   { channel="modbus:goodwe-et-inverter:GoodWe:inverter:control#ems-mode" }
+DateTime             GoodWe_Last_Seen   "Last Seen [%1$tH:%1$tM]"    { channel="modbus:goodwe-et-inverter:GoodWe:inverter:overview#last-seen" }
+```
+
 ## Notes
 
 - **Sign conventions** (goodwe library): battery power positive = discharging; grid/meter power positive = export.
@@ -403,14 +410,15 @@ marked *advanced* and only shown in the UI with "Show advanced".
 
 ## Building
 
-```
-mvn clean install
+```bash
+mvn -B clean verify
 ```
 
 The jar is written to `target/`, named `<artifactId>-<version>.jar`. `thing-types.xml` and the German translation are
 generated from the Java register map: after changing `GoodWeRegister`, `GoodWeDerivedChannel`, `GoodWeChannelGroup`
 or `GoodWeChannelType`, run `ThingTypesGenerator` (in `src/test`) from the project root and then
-`mvn spotless:apply`. A unit test fails while the generated files are out of date.
+`mvn spotless:apply`. A unit test fails while the generated files are out of date. The English `goodwe.properties` is
+generated with openHAB's i18n tool; the Javadoc of `ThingTypesGenerator` describes how.
 
 `mvn verify` also runs the checks openHAB applies to its official add-ons: Spotless for the code style (`mvn
 spotless:apply` fixes it) and the static code analysis (Checkstyle, PMD, SpotBugs), whose report ends up in

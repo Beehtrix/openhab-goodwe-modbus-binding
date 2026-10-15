@@ -7,6 +7,9 @@ Anthropic). The maintainer reviews the changes and tests every release on real h
 
 * Project license: see LICENSE (Eclipse Public License 2.0), matching openHAB add-on convention.
 
+Source Code
+* https://github.com/Larsen-Locke/openhab-goodwe-modbus-binding
+
 Third-party content
 
 goodwe Python library
