@@ -7,10 +7,21 @@ It talks to the inverter in the local network and needs no GoodWe cloud account.
 The register map, model detection, value tables, UDP protocol and control sequences are ports of the [goodwe Python library](https://github.com/marcelblijleven/goodwe), which also powers the Home Assistant GoodWe integration.
 Register types were cross-checked with GoodWe's Modbus protocol map (ARM745, 2022-12-31).
 
-> **Status:** Reading over Modbus TCP runs on a GW15K-ET (platform 745, ARM firmware 8) with a BYD Battery-Box Premium HVM.
-> Not yet tested: the UDP connection, writing to the inverter, other models.
-> Start with `writeAccess = false` and check the values before enabling writes.
-> Feedback welcome.
+> [!WARNING]
+> **Use at your own risk.** This is an independent community add-on, not made, tested or supported by GoodWe or the
+> openHAB project. It comes without any warranty (see [LICENSE](LICENSE), sections 5 and 6).
+>
+> **Writing is the dangerous part.** With `writeAccess = true` the binding changes settings of the inverter: EMS mode
+> and power, export limit, depth of discharge, operation mode (including off-grid). Wrong values can make the battery
+> charge from or discharge into the grid, stop self-consumption, cut the house off the grid or conflict with the
+> settings of your installer, grid operator or the SolarGo/SEMS app. Writing may also affect your warranty. Only enable
+> it if you know what each register does on your model, and check the result in the SolarGo/SEMS app.
+> Reading values never changes anything on the inverter.
+
+> **Status:** Reading over Modbus TCP runs stably on a GW15K-ET (platform 745, ARM firmware 8) with a BYD Battery-Box
+> Premium HVM since September 2026. Writing (EMS mode and power) has only been used lightly on that inverter.
+> Not tested: the UDP connection, other models, the operation mode change. Start with `writeAccess = false` and
+> compare the values with the SolarGo/SEMS app before enabling writes. Feedback welcome.
 
 ## Supported Things
 
@@ -34,8 +45,18 @@ They differ in what they have, which the binding detects the same way the goodwe
 
 1. Install the **Modbus binding** in openHAB (Add-ons → Bindings → Modbus).
    This add-on plugs into it and is listed under it, for both thing types.
-2. Copy `io.github.larsenlocke.binding.modbus.goodwe-<version>.jar` into the `addons/` folder of openHAB.
-   When updating, delete the older `io.github.larsenlocke.binding.modbus.goodwe*.jar` first, otherwise both versions load.
+2. Install this add-on, either
+   - from the **Community Marketplace**: Add-on Store → Bindings → search "GoodWe" (the community marketplace must be
+     enabled under Settings → Community Marketplace), or
+   - from this repository's add-on list: Settings → Json 3rd Party Add-on Service → Add-on Service URLs, add
+     `https://raw.githubusercontent.com/Larsen-Locke/openhab-goodwe-modbus-binding/main/addon.json`, then install it
+     from the Add-on Store, or
+   - manually: copy `io.github.larsenlocke.binding.modbus.goodwe-<version>.jar` from the
+     [releases](https://github.com/Larsen-Locke/openhab-goodwe-modbus-binding/releases) into the `addons/` folder.
+     When updating, delete the older `io.github.larsenlocke.binding.modbus.goodwe*.jar` first, otherwise both versions
+     load.
+
+Requires openHAB 5.2 or newer (5.x).
 
 ## Discovery
 
@@ -382,12 +403,12 @@ marked *advanced* and only shown in the UI with "Show advanced".
 ### `goodwe.things`
 
 ```java
-Bridge modbus:tcp:GoodWe "GoodWe Modbus TCP" [ host="192.168.1.108", port=502, id=247 ] {
+Bridge modbus:tcp:GoodWe "GoodWe Modbus TCP" [ host="192.168.1.50", port=502, id=247 ] {
     Thing goodwe-et-inverter inverter "GoodWe Inverter" [ pollInterval=20000, writeAccess=false ]
 }
 
 // or, without the Modbus bridge:
-Thing modbus:goodwe-et-inverter-udp:inverter "GoodWe Inverter" [ hostname="192.168.1.108", writeAccess=false ]
+Thing modbus:goodwe-et-inverter-udp:inverter "GoodWe Inverter" [ hostname="192.168.1.50", writeAccess=false ]
 ```
 
 ### `goodwe.items`

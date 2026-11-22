@@ -11,6 +11,7 @@
  */
 package io.github.larsenlocke.binding.modbus.goodwe.internal;
 
+import java.math.BigDecimal;
 import java.nio.charset.StandardCharsets;
 import java.util.List;
 import java.util.stream.Stream;
@@ -83,8 +84,45 @@ public final class GoodWeModel {
             throw new IllegalArgumentException(
                     "Device info needs " + REGISTER_COUNT * 2 + " bytes, got " + bytes.length);
         }
-        return new GoodWeModel(u16(bytes, 0), u16(bytes, 2), u16(bytes, 4), ascii(bytes, 6, 16), ascii(bytes, 22, 10),
-                u16(bytes, 32), u16(bytes, 34), u16(bytes, 38), ascii(bytes, 42, 12), ascii(bytes, 54, 12));
+        int ratedPower = u16(bytes, 2);
+        String serialNumber = ascii(bytes, 6, 16);
+        String modelName = ascii(bytes, 22, 10);
+        if (modelName.isEmpty()) {
+            modelName = deriveModelName(ratedPower, serialNumber);
+        }
+        return new GoodWeModel(u16(bytes, 0), ratedPower, u16(bytes, 4), serialNumber, modelName, u16(bytes, 32),
+                u16(bytes, 34), u16(bytes, 38), ascii(bytes, 42, 12), ascii(bytes, 54, 12));
+    }
+
+    /**
+     * Model name in GoodWe's naming scheme, for inverters that leave registers 35011..35015 empty (seen on platform
+     * 745 with ARM firmware 8): series from the model tag in the serial number, size from the rated power. Three
+     * phase models are named in kW ("GW15K-ET", "GW29.9K-ET"), single phase EH/BH models in W ("GW5000-EH").
+     *
+     * @return the derived name, or an empty string if the series is not known
+     */
+    static String deriveModelName(int ratedPower, String serialNumber) {
+        String series;
+        if (Stream.of("ETU", "ETL", "ETR", "ETT", "ETF", "ETC").anyMatch(serialNumber::contains)) {
+            series = "ET";
+        } else if (Stream.of("BTU", "BTT", "BTC", "BTN").anyMatch(serialNumber::contains)) {
+            series = "BT";
+        } else if (Stream.of("EHU", "EHR", "EHB").anyMatch(serialNumber::contains)) {
+            series = "EH";
+        } else if (Stream.of("BHU", "BHN").anyMatch(serialNumber::contains)) {
+            series = "BH";
+        } else {
+            return "";
+        }
+        if (ratedPower <= 0) {
+            return "";
+        }
+        if (series.equals("EH") || series.equals("BH")) {
+            return "GW" + ratedPower + "-" + series;
+        }
+        String kilowatts = ratedPower % 1000 == 0 ? String.valueOf(ratedPower / 1000)
+                : BigDecimal.valueOf(ratedPower).movePointLeft(3).stripTrailingZeros().toPlainString();
+        return "GW" + kilowatts + "K-" + series;
     }
 
     private static int u16(byte[] bytes, int offset) {
@@ -158,7 +196,7 @@ public final class GoodWeModel {
         return acOutputType;
     }
 
-    /** Model name, or the serial number if the inverter reports no model name (seen on platform 745). */
+    /** Model name (reported or derived), or the serial number if neither is available. */
     public String getDisplayName() {
         return modelName.isEmpty() ? serialNumber : modelName;
     }

@@ -59,8 +59,8 @@ class ThingTypesGeneratorTest {
 
     @Test
     void searchResponseParsing() {
-        assertEquals("192.168.1.108",
-                GoodWeUdpDiscoveryServiceTestAccess.parse("192.168.1.108,60C5A8001122,Solar-WiFi224W0123"));
+        assertEquals("192.168.1.50",
+                GoodWeUdpDiscoveryServiceTestAccess.parse("192.168.1.50,60C5A8001122,Solar-WiFi224W0123"));
         assertNull(GoodWeUdpDiscoveryServiceTestAccess.parse("garbage"));
     }
 }

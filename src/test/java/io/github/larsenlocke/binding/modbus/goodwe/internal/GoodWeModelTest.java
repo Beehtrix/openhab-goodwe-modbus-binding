@@ -100,6 +100,31 @@ class GoodWeModelTest {
     }
 
     @Test
+    void emptyModelNameIsDerived() {
+        // Platform 745 with ARM firmware 8 leaves registers 35011..35015 empty
+        GoodWeModel model = GoodWeModel.parse(deviceInfo(15000, "9015KETT224W0123", ""));
+        assertEquals("GW15K-ET", model.getModelName());
+        assertEquals("GW15K-ET", model.getDisplayName());
+        assertTrue(model.toString().startsWith("GW15K-ET (S/N"));
+    }
+
+    @Test
+    void derivedModelNames() {
+        assertEquals("GW29.9K-ET", GoodWeModel.deriveModelName(29900, "929K9ETT24W00001"));
+        assertEquals("GW10K-BT", GoodWeModel.deriveModelName(10000, "9010KBTU224W0123"));
+        assertEquals("GW5000-EH", GoodWeModel.deriveModelName(5000, "95000EHU224W0123"));
+        assertEquals("GW3600-BH", GoodWeModel.deriveModelName(3600, "93600BHU224W0123"));
+        assertEquals("", GoodWeModel.deriveModelName(0, "9015KETT224W0123"));
+        assertEquals("", GoodWeModel.deriveModelName(10000, "5010KDTU224W0123"));
+    }
+
+    @Test
+    void reportedModelNameWins() {
+        assertEquals("GW15K-ET", GoodWeModel.parse(deviceInfo(15000, "9015KETU224W0123", "GW15K-ET")).getModelName());
+        assertEquals("GW8K-ET", GoodWeModel.parse(deviceInfo(15000, "9015KETU224W0123", "GW8K-ET")).getModelName());
+    }
+
+    @Test
     void tooShortIsRejected() {
         assertThrows(IllegalArgumentException.class, () -> GoodWeModel.parse(new byte[10]));
     }

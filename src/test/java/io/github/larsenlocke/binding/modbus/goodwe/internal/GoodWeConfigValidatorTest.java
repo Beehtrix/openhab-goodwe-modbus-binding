@@ -40,7 +40,7 @@ class GoodWeConfigValidatorTest {
     @Test
     void validConfigurationPasses() {
         GoodWeInverterConfiguration config = new GoodWeInverterConfiguration();
-        config.hostname = "192.168.1.108";
+        config.hostname = "192.168.1.50";
         assertNull(GoodWeConfigValidator.validate(config, false));
         assertNull(GoodWeConfigValidator.validate(config, true));
     }
