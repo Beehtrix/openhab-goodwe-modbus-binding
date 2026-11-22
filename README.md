@@ -4,7 +4,7 @@ This binding connects GoodWe hybrid inverters of the **ET family** to openHAB: t
 It reads PV, grid, backup, smart meter, battery and energy values and can control the energy management (EMS mode, export limit, operation mode).
 It talks to the inverter in the local network and needs no GoodWe cloud account.
 
-The register map, model detection, value tables, UDP protocol and control sequences are ports of the [goodwe Python library](https://github.com/marcelblijleven/goodwe), which also powers the Home Assistant GoodWe integration.
+The register map, model detection, value tables, UDP protocol and control sequences are ports of the [goodwe Python library](https://github.com/marcelblijleven/goodwe) by Marcel Blijleven (MIT).
 Register types were cross-checked with GoodWe's Modbus protocol map (ARM745, 2022-12-31).
 
 > [!WARNING]
@@ -28,7 +28,7 @@ Register types were cross-checked with GoodWe's Modbus protocol map (ARM745, 202
 | Thing type | Connection | Needs |
 |------------|------------|-------|
 | `goodwe-et-inverter` | Modbus TCP (port 502) or Modbus RTU, through a bridge of the openHAB **Modbus binding** | Modbus binding, `modbus:tcp` or `modbus:serial` bridge |
-| `goodwe-et-inverter-udp` | GoodWe's own UDP protocol (port 8899 of the WiFi/LAN dongle), like Home Assistant uses | only the IP address |
+| `goodwe-et-inverter-udp` | GoodWe's own UDP protocol (port 8899 of the WiFi/LAN dongle) | only the IP address |
 
 All ET family inverters share one register map.
 They differ in what they have, which the binding detects the same way the goodwe library does:
