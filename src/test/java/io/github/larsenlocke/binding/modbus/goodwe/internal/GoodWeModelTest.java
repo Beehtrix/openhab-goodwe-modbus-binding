@@ -92,6 +92,18 @@ class GoodWeModelTest {
     }
 
     @Test
+    void singlePhaseWithExtendedDataHasNoL2L3ExtendedValues() {
+        // Platform 745 single phase (HLB): extended data, but goodwe drops its L2/L3 values
+        GoodWeModel model = GoodWeModel.parse(deviceInfo(6000, "96000HLB224W0123", "GW6000-EH"));
+        assertTrue(model.isSinglePhase());
+        assertTrue(model.has(GoodWeFeature.EXTENDED));
+        assertFalse(model.has(GoodWeFeature.EXTENDED_THREE_PHASE));
+
+        GoodWeModel et = GoodWeModel.parse(deviceInfo(15000, "9015KETU224W0123", "GW15K-ET"));
+        assertTrue(et.has(GoodWeFeature.EXTENDED_THREE_PHASE));
+    }
+
+    @Test
     void otherFamiliesAreNotEt() {
         // DT (grid inverter) and ES (other hybrid family) use different register maps
         assertFalse(GoodWeModel.parse(deviceInfo(10000, "5010KDTU224W0123", "GW10K-DT")).isEtFamily());

@@ -244,11 +244,11 @@ marked *advanced* and only shown in the UI with "Show advanced".
 | `l3-frequency` | 35133 uint16 | Number:Frequency | L3 Frequency [THREE_PHASE] |
 | `l3-power` | 35134 int32 | Number:Power | L3 Power [THREE_PHASE] |
 | `l1-reactive-power` | 35353 int32 | Number:Power | L1 Reactive Power [EXTENDED] |
-| `l2-reactive-power` | 35355 int32 | Number:Power | L2 Reactive Power [EXTENDED] |
-| `l3-reactive-power` | 35357 int32 | Number:Power | L3 Reactive Power [EXTENDED] |
+| `l2-reactive-power` | 35355 int32 | Number:Power | L2 Reactive Power [EXTENDED_THREE_PHASE] |
+| `l3-reactive-power` | 35357 int32 | Number:Power | L3 Reactive Power [EXTENDED_THREE_PHASE] |
 | `l1-apparent-power` | 35359 int32 | Number:Power | L1 Apparent Power [EXTENDED] |
-| `l2-apparent-power` | 35361 int32 | Number:Power | L2 Apparent Power [EXTENDED] |
-| `l3-apparent-power` | 35363 int32 | Number:Power | L3 Apparent Power [EXTENDED] |
+| `l2-apparent-power` | 35361 int32 | Number:Power | L2 Apparent Power [EXTENDED_THREE_PHASE] |
+| `l3-apparent-power` | 35363 int32 | Number:Power | L3 Apparent Power [EXTENDED_THREE_PHASE] |
 
 ### Backup Output (`backup`)
 
@@ -287,11 +287,11 @@ marked *advanced* and only shown in the UI with "Show advanced".
 | `reactive-power` | 36033 int32 | Number:Power | Reactive Power |
 | `apparent-power` | 36041 int32 | Number:Power | Apparent Power |
 | `l1-voltage` | 36052 uint16 | Number:ElectricPotential | L1 Voltage [EXTENDED] |
-| `l2-voltage` | 36053 uint16 | Number:ElectricPotential | L2 Voltage [EXTENDED] |
-| `l3-voltage` | 36054 uint16 | Number:ElectricPotential | L3 Voltage [EXTENDED] |
+| `l2-voltage` | 36053 uint16 | Number:ElectricPotential | L2 Voltage [EXTENDED_THREE_PHASE] |
+| `l3-voltage` | 36054 uint16 | Number:ElectricPotential | L3 Voltage [EXTENDED_THREE_PHASE] |
 | `l1-current` | 36055 uint16 | Number:ElectricCurrent | L1 Current [EXTENDED] |
-| `l2-current` | 36056 uint16 | Number:ElectricCurrent | L2 Current [EXTENDED] |
-| `l3-current` | 36057 uint16 | Number:ElectricCurrent | L3 Current [EXTENDED] |
+| `l2-current` | 36056 uint16 | Number:ElectricCurrent | L2 Current [EXTENDED_THREE_PHASE] |
+| `l3-current` | 36057 uint16 | Number:ElectricCurrent | L3 Current [EXTENDED_THREE_PHASE] |
 
 ### Battery (`battery`)
 

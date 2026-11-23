@@ -31,7 +31,7 @@ import org.slf4j.LoggerFactory;
 import io.github.larsenlocke.binding.modbus.goodwe.internal.transport.GoodWeUdpProtocol.Validation;
 
 /**
- * GoodWe UDP transport (default port 8899), as used by the GoodWe WiFi/LAN dongle and by Home Assistant.
+ * GoodWe UDP transport (default port 8899), as used by the GoodWe WiFi/LAN dongle and by the goodwe Python library.
  * <p>
  * Port of UdpInverterProtocol in goodwe/protocol.py of the goodwe Python library: one request at a time, a response
  * timeout per attempt, a number of retries, and reassembly of responses split over two datagrams.

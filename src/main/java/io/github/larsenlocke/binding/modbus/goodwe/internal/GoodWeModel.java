@@ -180,6 +180,7 @@ public final class GoodWeModel {
             case THREE_PHASE -> !isSinglePhase();
             case PV3_4 -> hasPv3And4();
             case EXTENDED -> hasExtendedData();
+            case EXTENDED_THREE_PHASE -> hasExtendedData() && !isSinglePhase();
             case BATTERY2 -> hasBattery2();
         };
     }

@@ -31,7 +31,7 @@ import io.github.larsenlocke.binding.modbus.goodwe.internal.transport.GoodWeUdpT
 
 /**
  * GoodWe ET inverter connected through GoodWe's own UDP protocol (port 8899 of the WiFi/LAN dongle), the connection
- * Home Assistant uses by default. Needs no Modbus bridge.
+ * the goodwe Python library uses by default. Needs no Modbus bridge.
  *
  * @author Larsen-Locke - Initial contribution
  */

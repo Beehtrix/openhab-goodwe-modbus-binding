@@ -29,6 +29,8 @@ public enum GoodWeFeature {
     PV3_4,
     /** MPPT data (35301..) and extended smart meter data (36045..): platform 745 or at least 15 kW. */
     EXTENDED,
+    /** Phase 2 and 3 values of the extended data; goodwe drops them on single phase models. */
+    EXTENDED_THREE_PHASE,
     /** Second battery: 25/29.9 kW models. */
     BATTERY2
 }

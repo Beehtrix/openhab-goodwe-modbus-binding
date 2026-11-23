@@ -230,6 +230,10 @@ class GoodWeRegisterTest {
         // A register must not need a feature its block does not have, or it would never be read
         for (GoodWeRegister register : GoodWeRegister.values()) {
             GoodWePollBlock block = GoodWeInverterCore.blockOf(register);
+            if (block.getFeature() == GoodWeFeature.EXTENDED
+                    && register.getFeature() == GoodWeFeature.EXTENDED_THREE_PHASE) {
+                continue; // read with the block, only on three phase models
+            }
             if (block.getFeature() != GoodWeFeature.ALWAYS) {
                 assertEquals(block.getFeature(), register.getFeature(), register.name());
             }
