@@ -4,11 +4,11 @@
     "uid": "larsen-locke-goodwe-modbus",
     "id": "goodwemodbus",
     "type": "binding",
-    "version": "5.2.1.4",
+    "version": "5.2.1.5",
     "author": "Larsen-Locke",
     "maturity": "stable",
     "content_type": "application/vnd.openhab.bundle",
-    "url": "https://github.com/Larsen-Locke/openhab-goodwe-modbus-binding/releases/download/v5.2.1.4/io.github.larsenlocke.binding.modbus.goodwe-5.2.1.4.jar",
+    "url": "https://github.com/Larsen-Locke/openhab-goodwe-modbus-binding/releases/download/v5.2.1.5/io.github.larsenlocke.binding.modbus.goodwe-5.2.1.5.jar",
     "link": "https://github.com/Larsen-Locke/openhab-goodwe-modbus-binding/blob/main/README.md",
     "description": "Connects GoodWe ET/EH/BT/BH hybrid inverters locally via Modbus TCP (through the Modbus binding, which must be installed) or GoodWe UDP, no cloud. Reads PV, grid, meter, battery and energy values. USE AT YOUR OWN RISK: writing to the inverter (EMS mode, export limit, operation mode) is off by default and changes real settings of the inverter.",
     "compatible_versions": "[5.2.0,6.0.0)"
