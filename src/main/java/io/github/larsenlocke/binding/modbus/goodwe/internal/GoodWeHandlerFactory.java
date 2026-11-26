@@ -22,6 +22,9 @@ import org.openhab.core.thing.binding.ThingHandler;
 import org.openhab.core.thing.binding.ThingHandlerFactory;
 import org.osgi.service.component.annotations.Component;
 
+import io.github.larsenlocke.binding.modbus.goodwe.internal.dt.GoodWeDtInverterHandler;
+import io.github.larsenlocke.binding.modbus.goodwe.internal.dt.GoodWeDtUdpInverterHandler;
+
 /**
  * Creates handlers for GoodWe inverter things.
  *
@@ -33,7 +36,8 @@ public class GoodWeHandlerFactory extends BaseThingHandlerFactory {
 
     @Override
     public boolean supportsThingType(ThingTypeUID thingTypeUID) {
-        return THING_TYPE_ET_INVERTER.equals(thingTypeUID) || THING_TYPE_ET_INVERTER_UDP.equals(thingTypeUID);
+        return THING_TYPE_ET_INVERTER.equals(thingTypeUID) || THING_TYPE_ET_INVERTER_UDP.equals(thingTypeUID)
+                || THING_TYPE_DT_INVERTER.equals(thingTypeUID) || THING_TYPE_DT_INVERTER_UDP.equals(thingTypeUID);
     }
 
     @Override
@@ -43,6 +47,10 @@ public class GoodWeHandlerFactory extends BaseThingHandlerFactory {
             return new GoodWeInverterHandler(thing);
         } else if (THING_TYPE_ET_INVERTER_UDP.equals(thingTypeUID)) {
             return new GoodWeUdpInverterHandler(thing);
+        } else if (THING_TYPE_DT_INVERTER.equals(thingTypeUID)) {
+            return new GoodWeDtInverterHandler(thing);
+        } else if (THING_TYPE_DT_INVERTER_UDP.equals(thingTypeUID)) {
+            return new GoodWeDtUdpInverterHandler(thing);
         }
         return null;
     }

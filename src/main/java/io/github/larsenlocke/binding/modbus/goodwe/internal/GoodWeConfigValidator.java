@@ -20,7 +20,7 @@ import org.eclipse.jdt.annotation.Nullable;
  * @author Larsen-Locke - Initial contribution
  */
 @NonNullByDefault
-final class GoodWeConfigValidator {
+public final class GoodWeConfigValidator {
 
     private GoodWeConfigValidator() {
     }
@@ -29,7 +29,7 @@ final class GoodWeConfigValidator {
      * Builds a translatable thing status description: {@code @text/<key> ["arg", ...]}. Quotes inside an argument
      * would end it early, so they are replaced.
      */
-    static String text(String key, Object... args) {
+    public static String text(String key, Object... args) {
         StringBuilder text = new StringBuilder("@text/").append(key);
         for (int i = 0; i < args.length; i++) {
             text.append(i == 0 ? " [\"" : ", \"").append(String.valueOf(args[i]).replace("\"", "'")).append('"');
@@ -38,7 +38,7 @@ final class GoodWeConfigValidator {
     }
 
     /** @return {@code null} if valid, otherwise the error message as a translatable status description */
-    static @Nullable String validate(GoodWeInverterConfiguration config, boolean udp) {
+    public static @Nullable String validate(GoodWeInverterConfiguration config, boolean udp) {
         if (config.pollInterval < 1000) {
             return text("offline.conf-error.poll-interval", config.pollInterval);
         }

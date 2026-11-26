@@ -86,6 +86,10 @@ public enum GoodWeChannelType {
             GoodWeCodes.LOAD_MODES),
     METER_STATUS_ADV("goodwe-meter-status", "Number", null, null, true, true, "Meter Communication", null, null,
             List.of(), GoodWeCodes.METER_STATUS),
+    DT_WORK_MODE("goodwe-dt-work-mode", "Number", null, null, false, true, "Work Mode", null, null, List.of(),
+            GoodWeCodes.DT_WORK_MODES),
+    DT_METER_STATUS_ADV("goodwe-dt-meter-status", "Number", null, null, true, true, "Meter Communication", null, null,
+            List.of(), GoodWeCodes.DT_METER_STATUS),
 
     // Writable settings
     EMS_MODE("goodwe-ems-mode", "Number", null, null, false, false, "EMS Mode",

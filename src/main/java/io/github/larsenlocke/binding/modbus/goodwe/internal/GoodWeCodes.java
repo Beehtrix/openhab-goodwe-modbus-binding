@@ -104,6 +104,28 @@ public final class GoodWeCodes {
             "Cell temperature low 1", 2, "Cell temperature high 1", 1, "Discharging under-voltage 1", 0,
             "Charging over-voltage 1");
 
+    // ===== DT family (goodwe/dt.py) =====
+
+    /** DT register 30129, WORK_MODES. */
+    public static final Map<Integer, String> DT_WORK_MODES = map(0, "Wait", 1, "Normal", 2, "Error", 4, "Check");
+
+    /** DT register 30209, METER_COMMUNICATION_STATUS. */
+    public static final Map<Integer, String> DT_METER_STATUS = map(1, "Normal", 2, "Disconnected");
+
+    /** DT registers 30165/30166, DERATING_MODE_CODES; bits 11..31 are reserved. */
+    public static final Map<Integer, String> DT_DERATING_CODES = deratingCodes();
+
+    private static Map<Integer, String> deratingCodes() {
+        Map<Integer, String> codes = map(0, "Overtemperature derating", 1, "Active power derating", 2,
+                "Reactive power derating (PF/QU/FixQ)", 3, "Power vs frequency", 4, "PU curve", 5,
+                "Export power derating", 6, "DRED derating", 7, "Limited power start derating", 8,
+                "Maximum current derating", 9, "Overvoltage derating", 10, "Power calibration limit");
+        for (int bit = 11; bit < 32; bit++) {
+            codes.put(bit, "");
+        }
+        return Map.copyOf(codes);
+    }
+
     /**
      * Texts of all set bits, like decode_bitmap in goodwe/sensor.py: unknown bits are named {@code errN}, bits with
      * an empty text (reserved) are skipped. Returns an empty string if no bit is set.

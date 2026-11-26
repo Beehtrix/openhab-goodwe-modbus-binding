@@ -29,6 +29,8 @@ Register types were cross-checked with GoodWe's Modbus protocol map (ARM745, 202
 |------------|------------|-------|
 | `goodwe-et-inverter` | Modbus TCP (port 502) or Modbus RTU, through a bridge of the openHAB **Modbus binding** | Modbus binding, `modbus:tcp` or `modbus:serial` bridge |
 | `goodwe-et-inverter-udp` | GoodWe's own UDP protocol (port 8899 of the WiFi/LAN dongle) | only the IP address |
+| `goodwe-dt-inverter` | **experimental**, DT family grid inverters, Modbus TCP or RTU through a Modbus bridge | see [DT grid inverters](#dt-grid-inverters-experimental) |
+| `goodwe-dt-inverter-udp` | **experimental**, DT family grid inverters, GoodWe UDP protocol | see [DT grid inverters](#dt-grid-inverters-experimental) |
 
 All ET family inverters share one register map.
 They differ in what they have, which the binding detects the same way the goodwe library does:
@@ -397,6 +399,112 @@ marked *advanced* and only shown in the UI with "Show advanced".
 | `meter-target-power-offset` | 47120 int16 | Number | BezugEinspeisungAbgleich (writable) |
 | `ems-mode` | 47511 uint16 | Number | Lademodus Batterie (writable) |
 | `ems-power-set` | 47512 uint16 | Number | batteryEMSPowerSet (writable) |
+
+## DT Grid Inverters (experimental)
+
+> [!IMPORTANT]
+> **Alpha, untested on real hardware.** The DT thing types are a port of `goodwe/dt.py` of the goodwe library and have
+> only been checked against a simulated inverter. Feedback from owners of these inverters is very welcome, ideally with
+> a TRACE log (`log:set TRACE io.github.larsenlocke.binding.modbus.goodwe`).
+
+The thing types `goodwe-dt-inverter` (Modbus bridge) and `goodwe-dt-inverter-udp` (UDP) read GoodWe grid inverters
+without battery of the DT family: the DT, MS, D-NS and XS series (e.g. GW3600D-NS, GW5000-MS, GW10K-DT).
+They are **read-only**: nothing is ever written to the inverter, there are no write settings and no rule actions.
+They are independent of the ET thing types; an ET inverter is not affected by them.
+
+- At startup the binding reads the device information (registers 30001-30040) and checks the serial number against
+  the DT model tags of the goodwe library. Other models go OFFLINE unless `allowUnknownModel` is set.
+- Every poll cycle reads the running data (30100-30172) and the meter data (30195-30209). Inverters without meter data
+  refuse that block; it is then not read for an hour and the `meter` channels stay `UNDEF`.
+- Single phase models (D-NS, XS, MS, ...) leave the L2/L3 channels `UNDEF`; PV3/PV4 are only read on 3/4 MPPT models.
+- The UDP thing uses unit id 127 (0x7F) by default, as the goodwe library does for DT inverters.
+- Grid inverters and their WiFi module switch off at night, so the thing goes OFFLINE after sunset and comes back in
+  the morning. Discovery does not find DT inverters yet; add the thing manually.
+
+```java
+Thing modbus:goodwe-dt-inverter-udp:roof "GoodWe GW3600D-NS" [ hostname="192.168.1.60" ]
+```
+
+### DT Channels
+
+#### Overview (`overview`)
+
+| Channel | Register | Type | Description |
+|---|---|---|---|
+| `house-consumption` | calculated | Number:Power | House Consumption |
+| `derating` | calculated | String | Derating Mode |
+| `last-seen` | calculated | DateTime | Last Seen |
+| `inverter-time` | 30100-30102 | DateTime | Inverter Time |
+| `work-mode` | 30129 uint16 | Number | Work Mode |
+| `error-codes` | 30130 uint32 | Number | Error Codes |
+| `warning-code` | 30132 uint16 | Number | Warning Code |
+| `temperature` | 30141 int16 | Number:Temperature | Inverter Temperature |
+| `heatsink-temperature` | 30142 int16 | Number:Temperature | Heatsink Temperature |
+| `safety-country` | 30149 uint16 | Number | Safety Country Code |
+| `bus-voltage` | 30163 uint16 | Number:ElectricPotential | Bus Voltage |
+| `nbus-voltage` | 30164 uint16 | Number:ElectricPotential | NBus Voltage |
+| `derating-code` | 30165 uint32 | Number | Derating Mode Code |
+| `rssi` | 30172 uint16 | Number | RSSI |
+
+#### PV Strings (`pv`)
+
+| Channel | Register | Type | Description |
+|---|---|---|---|
+| `pv1-power` | calculated | Number:Power | PV1 Power |
+| `pv2-power` | calculated | Number:Power | PV2 Power |
+| `pv3-power` | calculated | Number:Power | PV3 Power [PV3] |
+| `pv4-power` | calculated | Number:Power | PV4 Power [PV4] |
+| `total-power` | calculated | Number:Power | PV Strings Total |
+| `pv1-voltage` | 30103 uint16 | Number:ElectricPotential | PV1 Voltage |
+| `pv1-current` | 30104 uint16 | Number:ElectricCurrent | PV1 Current |
+| `pv2-voltage` | 30105 uint16 | Number:ElectricPotential | PV2 Voltage |
+| `pv2-current` | 30106 uint16 | Number:ElectricCurrent | PV2 Current |
+| `pv3-voltage` | 30107 uint16 | Number:ElectricPotential | PV3 Voltage [PV3] |
+| `pv3-current` | 30108 uint16 | Number:ElectricCurrent | PV3 Current [PV3] |
+| `pv4-voltage` | 30109 uint16 | Number:ElectricPotential | PV4 Voltage [PV4] |
+| `pv4-current` | 30110 uint16 | Number:ElectricCurrent | PV4 Current [PV4] |
+| `input-power` | 30137 int16 | Number:Power | Total Input Power |
+
+#### Inverter AC Output (`grid`)
+
+| Channel | Register | Type | Description |
+|---|---|---|---|
+| `l1-power` | calculated | Number:Power | L1 Power |
+| `l2-power` | calculated | Number:Power | L2 Power [THREE_PHASE] |
+| `l3-power` | calculated | Number:Power | L3 Power [THREE_PHASE] |
+| `l1-l2-voltage` | 30115 uint16 | Number:ElectricPotential | L1-L2 Voltage [THREE_PHASE] |
+| `l2-l3-voltage` | 30116 uint16 | Number:ElectricPotential | L2-L3 Voltage [THREE_PHASE] |
+| `l3-l1-voltage` | 30117 uint16 | Number:ElectricPotential | L3-L1 Voltage [THREE_PHASE] |
+| `l1-voltage` | 30118 uint16 | Number:ElectricPotential | L1 Voltage |
+| `l2-voltage` | 30119 uint16 | Number:ElectricPotential | L2 Voltage [THREE_PHASE] |
+| `l3-voltage` | 30120 uint16 | Number:ElectricPotential | L3 Voltage [THREE_PHASE] |
+| `l1-current` | 30121 uint16 | Number:ElectricCurrent | L1 Current |
+| `l2-current` | 30122 uint16 | Number:ElectricCurrent | L2 Current [THREE_PHASE] |
+| `l3-current` | 30123 uint16 | Number:ElectricCurrent | L3 Current [THREE_PHASE] |
+| `l1-frequency` | 30124 int16 | Number:Frequency | L1 Frequency |
+| `l2-frequency` | 30125 int16 | Number:Frequency | L2 Frequency [THREE_PHASE] |
+| `l3-frequency` | 30126 int16 | Number:Frequency | L3 Frequency [THREE_PHASE] |
+| `power` | 30127 uint32 | Number:Power | Output Power |
+| `apparent-power` | 30133 int32 | Number:Power | Apparent Power |
+| `reactive-power` | 30135 int32 | Number:Power | Reactive Power |
+| `power-factor` | 30139 int16 | Number | Power Factor |
+
+#### Smart Meter (`meter`)
+
+| Channel | Register | Type | Description |
+|---|---|---|---|
+| `power` | 30195 int32 | Number:Power | Meter Active Power |
+| `export-total` | 30197 uint32 | Number:Energy | Meter Export Total |
+| `import-total` | 30199 uint32 | Number:Energy | Meter Import Total |
+| `communication` | 30209 uint16 | Number | Meter Communication |
+
+#### Energy (`energy`)
+
+| Channel | Register | Type | Description |
+|---|---|---|---|
+| `pv-today` | 30144 uint16 | Number:Energy | PV Generation Today |
+| `pv-total` | 30145 uint32 | Number:Energy | PV Generation Total |
+| `hours-total` | 30147 uint32 | Number:Time | Operating Hours |
 
 ## Full Example
 

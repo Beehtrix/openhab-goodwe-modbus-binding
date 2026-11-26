@@ -16,6 +16,7 @@ import java.nio.charset.StandardCharsets;
 import java.nio.file.Files;
 import java.nio.file.Path;
 import java.util.ArrayList;
+import java.util.LinkedHashMap;
 import java.util.LinkedHashSet;
 import java.util.List;
 import java.util.Map;
@@ -23,6 +24,10 @@ import java.util.Set;
 
 import org.eclipse.jdt.annotation.NonNullByDefault;
 import org.eclipse.jdt.annotation.Nullable;
+
+import io.github.larsenlocke.binding.modbus.goodwe.internal.dt.GoodWeDtDerivedChannel;
+import io.github.larsenlocke.binding.modbus.goodwe.internal.dt.GoodWeDtFeature;
+import io.github.larsenlocke.binding.modbus.goodwe.internal.dt.GoodWeDtRegister;
 
 /**
  * Generates thing-types.xml and the German translation from {@link GoodWeRegister}, {@link GoodWeDerivedChannel},
@@ -45,6 +50,10 @@ public class ThingTypesGenerator {
 
     private static final String THING_LABEL = "GoodWe Inverter";
     private static final String THING_LABEL_DE = "GoodWe-Wechselrichter";
+    private static final String DT_THING_LABEL = "GoodWe Grid Inverter";
+    private static final String DT_THING_LABEL_DE = "GoodWe-Netzwechselrichter";
+    private static final String DT_DESCRIPTION = "GoodWe DT family grid inverter (DT, MS, D-NS, XS) without battery";
+    private static final String DT_DESCRIPTION_DE = "GoodWe-Netzwechselrichter der DT-Familie (DT, MS, D-NS, XS) ohne Batterie";
 
     /** German labels and descriptions of the configuration parameters (config.xml is written by hand). */
     private static final Map<String, String[]> CONFIG_DE = Map.ofEntries( //
@@ -65,6 +74,12 @@ public class ThingTypesGenerator {
                     "Erlaubt das Schreiben von Einstellungen in den Wechselrichter (Kanäle der Gruppe Steuerung und Kompatibilität, Regel-Aktionen). Standardmäßig aus." }), //
             Map.entry("allowUnknownModel", new String[] { "Unbekanntes Modell zulassen",
                     "Liest auch einen Wechselrichter, der nicht als GoodWe ET/EH/BT/BH erkannt wird. In ein solches Gerät wird nie geschrieben." }));
+
+    /** German texts of the DT config parameters that differ from the ET ones. */
+    private static final Map<String, String[]> CONFIG_DT_DE = Map.of( //
+            "unitId", new String[] { "Unit-ID", "Modbus-Adresse des Wechselrichters, bei DT-Geräten 127." }, //
+            "allowUnknownModel", new String[] { "Unbekanntes Modell zulassen",
+                    "Liest auch einen Wechselrichter, der nicht als GoodWe DT/MS/D-NS/XS erkannt wird." });
 
     /** German label and description (or null) of each channel type, keyed by channel type id. */
     private static final Map<String, String[]> CHANNEL_TYPE_DE = Map.ofEntries( //
@@ -104,6 +119,8 @@ public class ThingTypesGenerator {
                             "Ob Leistung ins Netz eingespeist oder aus dem Netz bezogen wird." }), //
             Map.entry("goodwe-load-mode", new String[] { "Lastmodus", null }), //
             Map.entry("goodwe-meter-status", new String[] { "Zählerkommunikation", null }), //
+            Map.entry("goodwe-dt-work-mode", new String[] { "Arbeitsmodus", null }), //
+            Map.entry("goodwe-dt-meter-status", new String[] { "Zählerkommunikation", null }), //
             Map.entry("goodwe-ems-mode", new String[] { "EMS-Modus",
                     "Energiemanagement-Modus (Tabelle 8-16 des GoodWe-Protokolls). Die meisten Modi verwenden den EMS-Leistungssollwert als Grenze oder Ziel." }), //
             Map.entry("goodwe-operation-mode", new String[] { "Betriebsmodus",
@@ -121,6 +138,8 @@ public class ThingTypesGenerator {
             "goodwe-grid-direction", Map.of(0, "Ruhe", 1, "Einspeisung", 2, "Bezug"), //
             "goodwe-load-mode", Map.of(0, "Getrennt", 1, "Verbunden"), //
             "goodwe-meter-status", Map.of(0, "Nicht OK", 1, "OK"), //
+            "goodwe-dt-work-mode", Map.of(0, "Warten", 1, "Normal", 2, "Fehler", 4, "Prüfung"), //
+            "goodwe-dt-meter-status", Map.of(1, "Normal", 2, "Getrennt"), //
             "goodwe-ems-mode",
             Map.ofEntries(Map.entry(1, "Auto (Eigenverbrauch)"), Map.entry(2, "PV laden"), Map.entry(3, "PV entladen"),
                     Map.entry(4, "AC importieren"), Map.entry(5, "AC exportieren"), Map.entry(6, "Sparen"),
@@ -146,6 +165,8 @@ public class ThingTypesGenerator {
             Map.entry("offline.conf-error.retries", "Die Wiederholungen müssen zwischen 0 und 10 liegen: {0}"), //
             Map.entry("offline.conf-error.unsupported-model",
                     "Modell {0} (S/N {1}) ist kein von diesem Binding unterstützter GoodWe-ET/EH/BT/BH-Wechselrichter. Mit allowUnknownModel wird es trotzdem gelesen."), //
+            Map.entry("offline.conf-error.unsupported-dt-model",
+                    "Modell {0} (S/N {1}) ist kein von diesem Binding unterstützter GoodWe-DT/MS/D-NS/XS-Wechselrichter. Mit allowUnknownModel wird es trotzdem gelesen."), //
             Map.entry("offline.comm-error.device-info", "Geräteinformationen können nicht gelesen werden: {0}"), //
             Map.entry("offline.comm-error.read-failed", "Lesen vom Wechselrichter fehlgeschlagen: {0}"));
 
@@ -156,6 +177,40 @@ public class ThingTypesGenerator {
         if (args.length > 0 && args[0].equals("--readme")) {
             System.out.println(channelTable());
         }
+        if (args.length > 0 && args[0].equals("--readme-dt")) {
+            System.out.println(dtChannelTable());
+        }
+    }
+
+    /** Markdown table of the DT channels for the README. */
+    static String dtChannelTable() {
+        StringBuilder md = new StringBuilder();
+        for (GoodWeChannelGroup group : dtGroups()) {
+            md.append("\n#### ").append(group.getLabel()).append(" (`").append(group.getId()).append("`)\n\n");
+            md.append("| Channel | Register | Type | Description |\n|---|---|---|---|\n");
+            for (GoodWeDtDerivedChannel derived : GoodWeDtDerivedChannel.values()) {
+                if (derived.getGroup() == group) {
+                    md.append("| `").append(derived.getChannel()).append("` | calculated | ")
+                            .append(derived.getChannelType().getItemType()).append(" | ").append(derived.getLabel())
+                            .append(derived.getFeature() != GoodWeDtFeature.ALWAYS ? " [" + derived.getFeature() + "]"
+                                    : "")
+                            .append(" |\n");
+                }
+            }
+            for (GoodWeDtRegister register : GoodWeDtRegister.values()) {
+                if (register.getGroup() != group) {
+                    continue;
+                }
+                String registerText = register.isTimestamp() ? register.getAddress() + "-" + (register.getAddress() + 2)
+                        : register.getAddress() + " " + register.getType().getConfigValue();
+                md.append("| `").append(register.getChannel()).append("` | ").append(registerText).append(" | ")
+                        .append(register.getChannelType().getItemType()).append(" | ").append(register.getLabel())
+                        .append(register.getFeature() != GoodWeDtFeature.ALWAYS ? " [" + register.getFeature() + "]"
+                                : "")
+                        .append(" |\n");
+            }
+        }
+        return md.toString();
     }
 
     /** Markdown table of all channels for the README. */
@@ -215,6 +270,40 @@ public class ThingTypesGenerator {
         return result;
     }
 
+    /** Channels of a group of the DT thing types, in display order. */
+    static List<Channel> dtChannels(GoodWeChannelGroup group) {
+        List<Channel> result = new ArrayList<>();
+        for (GoodWeDtDerivedChannel derived : GoodWeDtDerivedChannel.values()) {
+            if (derived.getGroup() == group) {
+                result.add(new Channel(derived.getChannel(), derived.getChannelType(), derived.getLabel(),
+                        derived.getLabelDe(), null));
+            }
+        }
+        for (GoodWeDtRegister register : GoodWeDtRegister.values()) {
+            if (register.getGroup() == group) {
+                result.add(new Channel(register.getChannel(), register.getChannelType(), register.getLabel(),
+                        register.getLabelDe(), null));
+            }
+        }
+        return result;
+    }
+
+    /** Channel groups of the DT thing types: the groups that have DT channels. */
+    static List<GoodWeChannelGroup> dtGroups() {
+        List<GoodWeChannelGroup> result = new ArrayList<>();
+        for (GoodWeChannelGroup group : GoodWeChannelGroup.values()) {
+            if (!dtChannels(group).isEmpty()) {
+                result.add(group);
+            }
+        }
+        return result;
+    }
+
+    /** Id of the channel group type of a DT group in thing-types.xml. */
+    static String dtTypeId(GoodWeChannelGroup group) {
+        return "goodwe-dt-" + group.getId();
+    }
+
     private static @Nullable String descriptionDe(GoodWeRegister register) {
         if (register.getGroup() != GoodWeChannelGroup.COMPAT) {
             return null;
@@ -249,12 +338,26 @@ public class ThingTypesGenerator {
                         \txsi:schemaLocation="https://openhab.org/schemas/thing-description/v1.0.0 https://openhab.org/schemas/thing-description-1.0.0.xsd">
 
                         """);
+        Map<String, String> etGroups = new LinkedHashMap<>();
+        for (GoodWeChannelGroup group : GoodWeChannelGroup.values()) {
+            etGroups.put(group.getId(), group.getTypeId());
+        }
+        Map<String, String> dtGroups = new LinkedHashMap<>();
+        for (GoodWeChannelGroup group : dtGroups()) {
+            dtGroups.put(group.getId(), dtTypeId(group));
+        }
         thingType(xml, "goodwe-et-inverter", THING_LABEL + " (Modbus)",
                 "GoodWe ET family hybrid inverter connected through a Modbus TCP or serial bridge of the Modbus binding.",
-                true, "thing-type:modbus:goodwe-inverter");
+                true, "thing-type:modbus:goodwe-inverter", etGroups);
         thingType(xml, "goodwe-et-inverter-udp", THING_LABEL + " (UDP)",
                 "GoodWe ET family hybrid inverter connected through the GoodWe UDP protocol (port 8899 of the WiFi/LAN dongle). No Modbus bridge needed.",
-                false, "thing-type:modbus:goodwe-inverter-udp");
+                false, "thing-type:modbus:goodwe-inverter-udp", etGroups);
+        thingType(xml, "goodwe-dt-inverter", DT_THING_LABEL + " (Modbus)", DT_DESCRIPTION
+                + " connected through a Modbus TCP or serial bridge of the Modbus binding. Read-only, experimental.",
+                true, "thing-type:modbus:goodwe-dt-inverter", dtGroups);
+        thingType(xml, "goodwe-dt-inverter-udp", DT_THING_LABEL + " (UDP)", DT_DESCRIPTION
+                + " connected through the GoodWe UDP protocol (port 8899 of the WiFi/LAN dongle). Read-only, experimental.",
+                false, "thing-type:modbus:goodwe-dt-inverter-udp", dtGroups);
 
         for (GoodWeChannelGroup group : GoodWeChannelGroup.values()) {
             xml.append("\t<channel-group-type id=\"").append(group.getTypeId()).append("\">\n");
@@ -276,6 +379,9 @@ public class ThingTypesGenerator {
             }
             xml.append("\t\t</channels>\n\t</channel-group-type>\n\n");
         }
+        for (GoodWeChannelGroup group : dtGroups()) {
+            channelGroupType(xml, dtTypeId(group), group.getLabel(), dtChannels(group));
+        }
 
         for (GoodWeChannelType type : usedChannelTypes()) {
             channelType(xml, type);
@@ -284,8 +390,21 @@ public class ThingTypesGenerator {
         return xml.toString();
     }
 
+    private static void channelGroupType(StringBuilder xml, String typeId, String label, List<Channel> channels) {
+        xml.append("\t<channel-group-type id=\"").append(typeId).append("\">\n");
+        xml.append("\t\t<label>").append(label).append("</label>\n");
+        xml.append("\t\t<channels>\n");
+        for (Channel channel : channels) {
+            xml.append("\t\t\t<channel id=\"").append(channel.id()).append("\" typeId=\"")
+                    .append(channel.type().getId()).append("\">\n");
+            xml.append("\t\t\t\t<label>").append(channel.label()).append("</label>\n");
+            xml.append("\t\t\t</channel>\n");
+        }
+        xml.append("\t\t</channels>\n\t</channel-group-type>\n\n");
+    }
+
     private static void thingType(StringBuilder xml, String id, String label, String description, boolean bridge,
-            String config) {
+            String config, Map<String, String> groups) {
         xml.append("\t<thing-type id=\"").append(id).append("\">\n");
         if (bridge) {
             xml.append("\t\t<supported-bridge-type-refs>\n\t\t\t<bridge-type-ref id=\"tcp\"/>\n")
@@ -296,9 +415,9 @@ public class ThingTypesGenerator {
         xml.append("\t\t<category>Inverter</category>\n");
         xml.append("\t\t<semantic-equipment-tag>Inverter</semantic-equipment-tag>\n");
         xml.append("\t\t<channel-groups>\n");
-        for (GoodWeChannelGroup group : GoodWeChannelGroup.values()) {
-            xml.append("\t\t\t<channel-group id=\"").append(group.getId()).append("\" typeId=\"")
-                    .append(group.getTypeId()).append("\"/>\n");
+        for (Map.Entry<String, String> group : groups.entrySet()) {
+            xml.append("\t\t\t<channel-group id=\"").append(group.getKey()).append("\" typeId=\"")
+                    .append(group.getValue()).append("\"/>\n");
         }
         xml.append("\t\t</channel-groups>\n");
         xml.append("\t\t<representation-property>").append(GoodWeBindingConstants.PROP_SERIAL_NUMBER)
@@ -311,7 +430,8 @@ public class ThingTypesGenerator {
         Set<GoodWeChannelType> used = new LinkedHashSet<>();
         for (GoodWeChannelType type : GoodWeChannelType.values()) {
             for (GoodWeChannelGroup group : GoodWeChannelGroup.values()) {
-                if (channels(group).stream().anyMatch(channel -> channel.type() == type)) {
+                if (channels(group).stream().anyMatch(channel -> channel.type() == type)
+                        || dtChannels(group).stream().anyMatch(channel -> channel.type() == type)) {
                     used.add(type);
                 }
             }
@@ -371,7 +491,13 @@ public class ThingTypesGenerator {
                 "GoodWe-Hybridwechselrichter der ET-Familie, angebunden über eine Modbus-TCP- oder serielle Bridge des Modbus-Bindings.\n");
         p.append("thing-type.modbus.goodwe-et-inverter-udp.label = ").append(THING_LABEL_DE).append(" (UDP)\n");
         p.append("thing-type.modbus.goodwe-et-inverter-udp.description = ").append(
-                "GoodWe-Hybridwechselrichter der ET-Familie, angebunden über das GoodWe-UDP-Protokoll (Port 8899 des WLAN/LAN-Moduls). Keine Modbus-Bridge nötig.\n\n");
+                "GoodWe-Hybridwechselrichter der ET-Familie, angebunden über das GoodWe-UDP-Protokoll (Port 8899 des WLAN/LAN-Moduls). Keine Modbus-Bridge nötig.\n");
+        p.append("thing-type.modbus.goodwe-dt-inverter.label = ").append(DT_THING_LABEL_DE).append(" (Modbus)\n");
+        p.append("thing-type.modbus.goodwe-dt-inverter.description = ").append(DT_DESCRIPTION_DE).append(
+                ", angebunden über eine Modbus-TCP- oder serielle Bridge des Modbus-Bindings. Nur lesend, experimentell.\n");
+        p.append("thing-type.modbus.goodwe-dt-inverter-udp.label = ").append(DT_THING_LABEL_DE).append(" (UDP)\n");
+        p.append("thing-type.modbus.goodwe-dt-inverter-udp.description = ").append(DT_DESCRIPTION_DE).append(
+                ", angebunden über das GoodWe-UDP-Protokoll (Port 8899 des WLAN/LAN-Moduls). Nur lesend, experimentell.\n\n");
 
         p.append("# thing types config\n\n");
         List<String> parameters = List.of("pollInterval", "settingsPollInterval", "lastSeenInterval", "maxTries",
@@ -383,6 +509,13 @@ public class ThingTypesGenerator {
         }
         for (String parameter : udpParameters) {
             configEntry(p, "goodwe-inverter-udp", parameter);
+        }
+        for (String parameter : List.of("pollInterval", "lastSeenInterval", "maxTries", "allowUnknownModel")) {
+            configEntry(p, "goodwe-dt-inverter", parameter);
+        }
+        for (String parameter : List.of("hostname", "port", "unitId", "timeout", "retries", "pollInterval",
+                "lastSeenInterval", "allowUnknownModel")) {
+            configEntry(p, "goodwe-dt-inverter-udp", parameter);
         }
         p.append("thing-type.config.modbus.goodwe-inverter.group.safety.label = Sicherheit\n");
         p.append("thing-type.config.modbus.goodwe-inverter-udp.group.safety.label = Sicherheit\n");
@@ -405,6 +538,15 @@ public class ThingTypesGenerator {
                     p.append("channel-group-type.modbus.").append(group.getTypeId()).append(".channel.")
                             .append(register.getChannel()).append(".description = ").append(description).append("\n");
                 }
+            }
+        }
+
+        for (GoodWeChannelGroup group : dtGroups()) {
+            p.append("channel-group-type.modbus.").append(dtTypeId(group)).append(".label = ")
+                    .append(group.getLabelDe()).append("\n");
+            for (Channel channel : dtChannels(group)) {
+                p.append("channel-group-type.modbus.").append(dtTypeId(group)).append(".channel.").append(channel.id())
+                        .append(".label = ").append(channel.labelDe()).append("\n");
             }
         }
 
@@ -442,7 +584,9 @@ public class ThingTypesGenerator {
     }
 
     private static void configEntry(StringBuilder p, String uri, String parameter) {
-        String[] texts = CONFIG_DE.get(parameter);
+        String[] texts = uri.startsWith("goodwe-dt-") && CONFIG_DT_DE.containsKey(parameter)
+                ? CONFIG_DT_DE.get(parameter)
+                : CONFIG_DE.get(parameter);
         if (texts == null) {
             throw new IllegalStateException("No German text for config parameter " + parameter);
         }

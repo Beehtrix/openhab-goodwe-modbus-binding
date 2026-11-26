@@ -28,6 +28,11 @@ public class GoodWeBindingConstants {
             "goodwe-et-inverter");
     public static final ThingTypeUID THING_TYPE_ET_INVERTER_UDP = new ThingTypeUID(ModbusBindingConstants.BINDING_ID,
             "goodwe-et-inverter-udp");
+    /** Grid inverters of the DT family (DT, MS, D-NS, XS), read-only. */
+    public static final ThingTypeUID THING_TYPE_DT_INVERTER = new ThingTypeUID(ModbusBindingConstants.BINDING_ID,
+            "goodwe-dt-inverter");
+    public static final ThingTypeUID THING_TYPE_DT_INVERTER_UDP = new ThingTypeUID(ModbusBindingConstants.BINDING_ID,
+            "goodwe-dt-inverter-udp");
 
     public static final String PROP_SERIAL_NUMBER = "serialNumber";
     public static final String PROP_MODEL_NAME = "modelName";
@@ -55,4 +60,8 @@ public class GoodWeBindingConstants {
     public static final String DISCOVERY_MESSAGE = "WIFIKIT-214028-READ";
     /** Default Modbus unit id of ET family inverters (0xF7). */
     public static final int DEFAULT_UNIT_ID = 247;
+    /** Default Modbus unit id of DT family inverters (0x7F, comm_addr in goodwe/dt.py). */
+    public static final int DT_DEFAULT_UNIT_ID = 127;
+    /** DT device information block 30001..30040 (serial number, model, firmware). */
+    public static final int DT_DEVICE_INFO_START = 30001;
 }
