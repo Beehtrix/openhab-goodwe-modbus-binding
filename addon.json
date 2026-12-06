@@ -1,6 +1,6 @@
 [
   {
-    "title": "GoodWe ET Inverter Binding (Modbus/UDP)",
+    "title": "GoodWe Modbus Binding (local, no cloud)",
     "uid": "larsen-locke-goodwe-modbus",
     "id": "goodwemodbus",
     "type": "binding",
