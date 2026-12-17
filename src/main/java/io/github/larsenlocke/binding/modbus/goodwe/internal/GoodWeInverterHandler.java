@@ -26,6 +26,8 @@ import org.openhab.core.thing.ThingStatusInfo;
 import org.openhab.core.thing.binding.ThingHandlerService;
 import org.openhab.core.types.Command;
 import org.openhab.core.types.State;
+import org.slf4j.Logger;
+import org.slf4j.LoggerFactory;
 
 import io.github.larsenlocke.binding.modbus.goodwe.internal.transport.GoodWeModbusTransport;
 
@@ -36,6 +38,8 @@ import io.github.larsenlocke.binding.modbus.goodwe.internal.transport.GoodWeModb
  */
 @NonNullByDefault
 public class GoodWeInverterHandler extends BaseModbusThingHandler implements GoodWeActionsTarget {
+
+    private final Logger logger = LoggerFactory.getLogger(GoodWeInverterHandler.class);
 
     private @Nullable GoodWeInverterCore core;
 
@@ -91,7 +95,12 @@ public class GoodWeInverterHandler extends BaseModbusThingHandler implements Goo
             localCore.dispose();
         }
         core = null;
-        super.dispose();
+        try {
+            super.dispose();
+        } catch (IllegalStateException e) {
+            // The Modbus bridge can be removed together with this thing, leaving no pollers to unregister.
+            logger.debug("Modbus bridge is not available on dispose; skipping poller cleanup", e);
+        }
     }
 
     @Override
